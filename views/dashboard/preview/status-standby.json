@@ -1,0 +1,80 @@
+{
+  "version": "1.0.0",
+  "plugin": "astrbot_plugin_sb6657",
+  "monitor_active": true,
+  "room": {
+    "is_live": true,
+    "unknown": false,
+    "state": "live",
+    "platforms": [
+      {
+        "id": "douyu",
+        "name": "斗鱼",
+        "live": true,
+        "text": "示例开播",
+        "title": "示例直播"
+      }
+    ]
+  },
+  "watching": {
+    "active": true,
+    "title": "示例战队 A vs 示例战队 B",
+    "score": "1 : 0",
+    "status": "live",
+    "status_text": "进行中",
+    "map_text": "Mirage 12:10",
+    "bo": "BO3",
+    "event": "示例赛事",
+    "mode": "auto",
+    "match_id": "sample-1"
+  },
+  "push": {
+    "state": "running",
+    "text": "推送中",
+    "hint": "离线演示数据",
+    "meme_global": true
+  },
+  "highlight": {
+    "enabled": true,
+    "connected": true,
+    "state": "connected",
+    "state_text": "示例状态",
+    "hint": "离线演示"
+  },
+  "danmaku": {
+    "enabled": true,
+    "connected": true,
+    "state": "connected",
+    "state_text": "示例状态",
+    "hint": "离线演示",
+    "global": true,
+    "has_optins": false
+  },
+  "groups": [],
+  "telemetry": {
+    "uptime_sec": 0,
+    "counters": {
+      "pushes_sent": 0,
+      "cards_rendered": 0,
+      "highlights_pushed": 0
+    },
+    "sources": {},
+    "recent_pushes": []
+  },
+  "danmaku_radar": {
+    "msgs_per_min": 0,
+    "peak_msgs_per_min": 0,
+    "unique_senders_per_min": 0,
+    "hype_level": "低",
+    "hype_code": "calm",
+    "top_phrases": []
+  },
+  "predictions": {
+    "recent_matches": [],
+    "groups_count": 0
+  },
+  "team_watch": {},
+  "active_preset": "balanced",
+  "quiet_groups": {},
+  "group_modes": {}
+}

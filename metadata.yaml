@@ -1,0 +1,13 @@
+name: astrbot_plugin_sb6657
+display_name: sb6657
+desc: 玩机器 6657 CS2 观赛与烂梗助手：S 级大赛赛况/BP/赛程图卡、斗鱼抖音开播提醒、弹幕高光与 sb6657 烂梗库
+version: 1.0.0
+author: IOmoyu
+repo: https://github.com/IOmoyu/astrbot_plugin_sb6657
+tags:
+  - CS2
+  - 6657
+  - 玩机器
+  - 赛事
+  - 直播提醒
+  - 烂梗

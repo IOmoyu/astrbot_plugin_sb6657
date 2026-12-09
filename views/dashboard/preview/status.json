@@ -1,0 +1,71 @@
+{
+  "version": "1.0.0",
+  "plugin": "astrbot_plugin_sb6657",
+  "monitor_active": false,
+  "room": {
+    "is_live": false,
+    "unknown": false,
+    "state": "not_live",
+    "platforms": [
+      {
+        "id": "douyu",
+        "name": "斗鱼",
+        "live": false,
+        "text": "未开播",
+        "title": ""
+      }
+    ]
+  },
+  "watching": {
+    "active": false
+  },
+  "push": {
+    "state": "idle",
+    "text": "待命",
+    "hint": "离线演示数据",
+    "meme_global": true
+  },
+  "highlight": {
+    "enabled": true,
+    "connected": false,
+    "state": "standby",
+    "state_text": "示例状态",
+    "hint": "离线演示"
+  },
+  "danmaku": {
+    "enabled": true,
+    "connected": false,
+    "state": "standby",
+    "state_text": "示例状态",
+    "hint": "离线演示",
+    "global": true,
+    "has_optins": false
+  },
+  "groups": [],
+  "telemetry": {
+    "uptime_sec": 0,
+    "counters": {
+      "pushes_sent": 0,
+      "cards_rendered": 0,
+      "highlights_pushed": 0
+    },
+    "sources": {},
+    "recent_pushes": []
+  },
+  "danmaku_radar": {
+    "msgs_per_min": 0,
+    "peak_msgs_per_min": 0,
+    "unique_senders_per_min": 0,
+    "hype_level": "低",
+    "hype_code": "calm",
+    "top_phrases": []
+  },
+  "predictions": {
+    "recent_matches": [],
+    "groups_count": 0
+  },
+  "team_watch": {},
+  "active_preset": "balanced",
+  "quiet_groups": {},
+  "group_modes": {}
+}

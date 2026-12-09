@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>6657 管理面板</title>
+  <link rel="stylesheet" href="./vendor/tabler/tabler.min.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="page">
+    <div class="page-wrapper">
+      <div id="preview-banner" class="preview-banner d-none" role="status">
+        <div class="container-xl d-flex flex-wrap align-items-center gap-2">
+          <span class="preview-banner__label">预览模式</span>
+          <div class="ms-auto btn-list">
+            <button type="button" class="btn btn-sm" data-preview="off" id="preview-off">未开播</button>
+            <button type="button" class="btn btn-sm" data-preview="standby" id="preview-standby">观赛中</button>
+          </div>
+        </div>
+      </div>
+
+      <header class="page-header d-print-none">
+        <div class="container-xl">
+          <div class="row g-2 align-items-center">
+            <div class="col-auto">
+              <img class="page-logo" src="./assets/logo-animated.gif" alt="" width="40" height="40" />
+            </div>
+            <div class="col d-flex align-items-center gap-2">
+              <h1 class="page-title mb-0" id="page-title">6657 管理面板</h1>
+              <span class="badge bg-secondary-lt" id="page-version">v1.0.0</span>
+            </div>
+            <div class="col-auto ms-auto d-flex flex-wrap align-items-center gap-2">
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-expert-toggle">详细模式</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-doctor">体检</button>
+              <select class="form-select form-select-sm w-auto expert-only" id="sel-autorefresh" aria-label="自动刷新间隔">
+                <option value="0">自动刷新：关</option>
+                <option value="15">15 秒</option>
+                <option value="30">30 秒</option>
+              </select>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-theme-toggle">暗色</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-refresh">刷新</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-body">
+        <div class="container-xl">
+          <div class="nav nav-tabs mb-3" id="section-tabs" role="tablist" aria-label="面板分区">
+            <button type="button" class="nav-link active" data-tab="overview" role="tab" aria-selected="true" aria-controls="panel-overview" id="tab-overview">总览</button>
+            <button type="button" class="nav-link" data-tab="groups" role="tab" aria-selected="false" aria-controls="panel-groups" id="tab-groups" tabindex="-1">群设置</button>
+            <button type="button" class="nav-link" data-tab="settings" role="tab" aria-selected="false" aria-controls="panel-settings" id="tab-settings" tabindex="-1">设置</button>
+            <button type="button" class="nav-link" data-tab="cards" role="tab" aria-selected="false" aria-controls="panel-cards" id="tab-cards" tabindex="-1">卡片预览</button>
+            <button type="button" class="nav-link expert-only" data-tab="activity" role="tab" aria-selected="false" aria-controls="panel-activity" id="tab-activity" tabindex="-1">动态与统计</button>
+            <button type="button" class="nav-link expert-only" data-tab="debug" role="tab" aria-selected="false" aria-controls="panel-debug" id="tab-debug" tabindex="-1">调试</button>
+            <button type="button" class="nav-link" data-tab="help" role="tab" aria-selected="false" aria-controls="panel-help" id="tab-help" tabindex="-1">指令</button>
+          </div>
+
+          <section class="tab-panel" data-panel="overview" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+            <div class="row row-cards mb-3">
+              <div class="col-sm-6 col-xl-3">
+                <div class="card card-sm h-100">
+                  <div class="card-body">
+                    <div class="subheader">直播间</div>
+                    <ul class="platform-list" id="ov-live"></ul>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6 col-xl-4">
+                <div class="card card-sm h-100">
+                  <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                      <div class="subheader mb-0">在看的比赛</div>
+                      <span class="badge bg-secondary-lt" id="ov-watch-mode">自动 · 仅 S 级</span>
+                    </div>
+                    <div class="status-value" id="ov-watch-title">—</div>
+                    <div class="watch-score" id="ov-watch-score"></div>
+                    <div class="status-hint" id="ov-watch-hint"></div>
+                    <div class="mt-2">
+                      <select class="form-select form-select-sm" id="ov-quick-lock" aria-label="快速锁定比赛">
+                        <option value="auto">自动匹配（仅 S 级大赛）</option>
+                        <option value="no_match">今日没在看比赛</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6 col-xl-5">
+                <div class="card card-sm h-100">
+                  <div class="card-body">
+                    <div class="row g-2 h-100 align-items-start">
+                      <div class="col-4">
+                        <div class="subheader">自动推送</div>
+                        <div class="status-value status-value--sm" id="ov-push">—</div>
+                        <div class="status-hint" id="ov-push-hint"></div>
+                      </div>
+                      <div class="col-4">
+                        <div class="subheader">斗鱼看点</div>
+                        <div class="status-value status-value--sm" id="ov-highlight">—</div>
+                        <div class="status-hint" id="ov-highlight-hint"></div>
+                      </div>
+                      <div class="col-4">
+                        <div class="subheader">高频弹幕</div>
+                        <div class="status-value status-value--sm" id="ov-danmaku">—</div>
+                        <div class="status-hint" id="ov-danmaku-hint"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="row row-cards">
+              <div class="col-lg-8">
+                <div class="card">
+                  <div class="card-header">
+                    <h2 class="card-title">当前赛况卡</h2>
+                    <div class="card-actions">
+                      <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-ov-card">刷新</button>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div class="card-preview-box" id="ov-card-box">
+                      <p class="empty-note" id="ov-card-empty">正在生成…</p>
+                      <img id="ov-card-img" class="card-preview-img d-none" alt="当前赛况卡" />
+                    </div>
+                    <p class="text-secondary small mt-2 mb-0" id="ov-card-note"></p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-lg-4 d-flex flex-column gap-3">
+                <div class="card expert-only">
+                  <div class="card-header">
+                    <h2 class="card-title">弹幕雷达</h2>
+                    <span class="badge ms-auto" id="ov-hype-badge">平静</span>
+                  </div>
+                  <div class="card-body">
+                    <div class="radar-kpis mb-2" id="ov-radar-kpis">
+                      <div><span class="radar-num" id="ov-radar-mpm">0</span><span class="radar-lbl">条/分</span></div>
+                      <div><span class="radar-num" id="ov-radar-senders">0</span><span class="radar-lbl">人/分</span></div>
+                      <div><span class="radar-num" id="ov-radar-peak">0</span><span class="radar-lbl">峰值</span></div>
+                    </div>
+                    <div id="ov-radar-phrases" class="radar-phrases text-secondary small">待机</div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-header">
+                    <h2 class="card-title">订阅群</h2>
+                    <div class="card-actions">
+                      <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-go-groups">管理</button>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <dl class="group-summary" id="ov-groups"></dl>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card mt-3 expert-only">
+              <div class="card-body py-2">
+                <div class="d-flex flex-wrap align-items-center gap-3 small">
+                  <span class="fw-semibold text-secondary">数据源</span>
+                  <div class="d-flex flex-wrap align-items-center gap-3" id="ov-source-health"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="tab-panel d-none" data-panel="groups" id="panel-groups" role="tabpanel" aria-labelledby="tab-groups">
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title" id="groups-title">群设置</h2>
+                <div class="card-actions d-flex flex-wrap gap-1">
+                  <button type="button" class="btn btn-sm btn-outline-secondary group-batch" data-field="meme_push" data-enabled="1">全部开推梗</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary group-batch" data-field="meme_push" data-enabled="0">全部关推梗</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary group-batch" data-field="cards" data-enabled="1">全部开图卡</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                  <input type="search" class="form-control form-control-sm" style="max-width:220px" id="group-search" placeholder="筛选群号…" />
+                  <form class="d-flex gap-1 ms-auto" id="group-add-form" autocomplete="off">
+                    <input type="text" class="form-control form-control-sm" style="width:180px" id="group-add-gid" placeholder="输入 QQ 群号" inputmode="numeric" />
+                    <button type="submit" class="btn btn-sm btn-primary">添加群</button>
+                  </form>
+                </div>
+                <div class="table-wrap" role="region" aria-labelledby="groups-title" tabindex="0">
+                  <table class="table table-vcenter group-table" id="group-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">群号</th>
+                        <th scope="col">模式</th>
+                        <th scope="col">开播提醒</th>
+                        <th scope="col">自动推梗</th>
+                        <th scope="col">今日高位</th>
+                        <th scope="col">终局卡</th>
+                        <th scope="col">静音</th>
+                      </tr>
+                    </thead>
+                    <tbody id="group-rows"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <form id="cfg-form">
+            <section class="tab-panel d-none" data-panel="settings" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings">
+              <div class="card mb-3">
+                <div class="card-header">
+                  <h2 class="card-title">观赛模式预设</h2>
+                </div>
+                <div class="card-body">
+                  <div class="row g-3" id="preset-cards">
+                    <div class="col-md-4">
+                      <button type="button" class="preset-card w-100 text-start" data-preset="low">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                          <span class="fw-semibold">低频</span>
+                          <span class="badge bg-secondary-lt preset-badge">切换</span>
+                        </div>
+                        <div class="text-secondary small">开播提醒 + 终局赛果卡</div>
+                      </button>
+                    </div>
+                    <div class="col-md-4">
+                      <button type="button" class="preset-card w-100 text-start" data-preset="balanced">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                          <span class="fw-semibold">均衡</span>
+                          <span class="badge bg-green-lt preset-badge">推荐</span>
+                        </div>
+                        <div class="text-secondary small">开播 + 赛况/终局 + 高频弹幕 + 看点 + 每日高位</div>
+                      </button>
+                    </div>
+                    <div class="col-md-4">
+                      <button type="button" class="preset-card w-100 text-start" data-preset="high">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                          <span class="fw-semibold">高频</span>
+                          <span class="badge bg-red-lt preset-badge">含竞猜</span>
+                        </div>
+                        <div class="text-secondary small">均衡全部 + 开赛自动竞猜 + 灵敏弹幕捕捉</div>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card mb-3">
+                <div class="card-header">
+                  <h2 class="card-title">常用设置</h2>
+                </div>
+                <div class="card-body settings-sections">
+                  <section><h3 class="subheader">开播提醒</h3><div class="row g-3" id="cfg-live"></div></section>
+                  <section><h3 class="subheader">推梗</h3><div class="row g-3" id="cfg-meme"></div></section>
+                  <section><h3 class="subheader">今日高位</h3><div class="row g-3" id="cfg-daily"></div></section>
+                  <section><h3 class="subheader">图卡</h3><div class="row g-3" id="cfg-cards"></div></section>
+                  <section><h3 class="subheader">看点</h3><div class="row g-3" id="cfg-highlight"></div></section>
+                </div>
+              </div>
+
+              <details class="card advanced expert-only" id="advanced">
+                <summary class="card-header">
+                  <h2 class="card-title">高级参数</h2>
+                </summary>
+                <div class="card-body settings-sections">
+                  <section><h3 class="subheader">轮询间隔</h3><div class="row g-3" id="adv-poll"></div></section>
+                  <section><h3 class="subheader">有效期与冷却</h3><div class="row g-3" id="adv-ttl"></div></section>
+                  <section><h3 class="subheader">赛事来源</h3><div class="row g-3" id="adv-score"></div></section>
+                  <section><h3 class="subheader">直播间</h3><div class="row g-3" id="adv-rooms"></div></section>
+                  <section><h3 class="subheader">推梗与图卡</h3><div class="row g-3" id="adv-more"></div></section>
+                </div>
+              </details>
+
+              <div class="card mt-3 expert-only">
+                <div class="card-header">
+                  <h2 class="card-title">自定义战队外号</h2>
+                </div>
+                <div class="card-body">
+                  <div id="alias-list" class="mb-3 text-secondary small">加载中…</div>
+                  <div class="row g-2 align-items-end">
+                    <div class="col-md-4"><input type="text" class="form-control form-control-sm" id="alias-team" placeholder="战队名（如 Vitality）" /></div>
+                    <div class="col-md-4"><input type="text" class="form-control form-control-sm" id="alias-nick" placeholder="外号（如 小蜜蜂）" /></div>
+                    <div class="col-md-4"><button type="button" class="btn btn-sm btn-primary w-100" id="btn-alias-add">添加</button></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card mt-3 expert-only">
+                <div class="card-body d-flex flex-wrap align-items-center gap-2">
+                  <span class="fw-semibold">配置备份</span>
+                  <div class="ms-auto d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-cfg-export">导出 JSON</button>
+                    <label class="btn btn-sm btn-outline-secondary mb-0">
+                      导入 JSON
+                      <input type="file" id="inp-cfg-import" accept="application/json,.json" class="d-none" />
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </form>
+
+          <section class="tab-panel d-none" data-panel="cards" id="panel-cards" role="tabpanel" aria-labelledby="tab-cards">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+              <div class="ms-auto d-flex align-items-center gap-2">
+                <select class="form-select form-select-sm w-auto" id="sel-card-theme" aria-label="梗卡主题">
+                  <option value="dark" selected>主题：暗黑</option>
+                  <option value="light">主题：浅色</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-cards-all">全部刷新</button>
+              </div>
+            </div>
+            <div class="row row-cards" id="card-grid"></div>
+          </section>
+
+          <section class="tab-panel d-none" data-panel="activity" id="panel-activity" role="tabpanel" aria-labelledby="tab-activity">
+            <div class="row row-cards">
+              <div class="col-lg-8">
+                <div class="card">
+                  <div class="card-header">
+                    <h2 class="card-title">推送日志</h2>
+                    <div class="card-actions d-flex flex-wrap gap-1" id="activity-filters">
+                      <button type="button" class="btn btn-sm btn-primary act-filter" data-kind="all">全部</button>
+                      <button type="button" class="btn btn-sm act-filter" data-kind="danmaku">弹幕</button>
+                      <button type="button" class="btn btn-sm act-filter" data-kind="meme">烂梗</button>
+                      <button type="button" class="btn btn-sm act-filter" data-kind="highlight">看点</button>
+                      <button type="button" class="btn btn-sm act-filter" data-kind="map">图卡</button>
+                      <button type="button" class="btn btn-sm act-filter" data-kind="prediction">竞猜</button>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div id="activity-log" class="activity-log text-secondary small">暂无记录</div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-lg-4 d-flex flex-column gap-3">
+                <div class="card">
+                  <div class="card-header"><h2 class="card-title">胜负竞猜</h2></div>
+                  <div class="card-body" id="activity-predictions"><p class="text-secondary small mb-0">暂无记录</p></div>
+                </div>
+                <div class="card">
+                  <div class="card-header"><h2 class="card-title">关注主队</h2></div>
+                  <div class="card-body" id="activity-team-watch"><p class="text-secondary small mb-0">暂无订阅</p></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="tab-panel d-none" data-panel="debug" id="panel-debug" role="tabpanel" aria-labelledby="tab-debug">
+            <div class="card mb-3">
+              <div class="card-header"><h2 class="card-title">快捷测试</h2></div>
+              <div class="card-body"><div class="debug-ops" id="debug-ops"></div></div>
+            </div>
+            <div class="card mb-3">
+              <div class="card-header"><h2 class="card-title">输出</h2></div>
+              <div class="card-body">
+                <pre class="debug-result mb-0" id="debug-result" aria-live="polite">—</pre>
+                <div id="debug-result-img-wrap" class="mt-3 d-none">
+                  <img id="debug-result-img" alt="结果图片" class="card-preview-img" />
+                </div>
+              </div>
+            </div>
+            <div class="card danger-block">
+              <div class="card-header"><h2 class="card-title text-danger">群操作</h2></div>
+              <div class="card-body">
+                <div class="danger-row">
+                  <div class="fw-semibold">停止监控</div>
+                  <button type="button" class="btn btn-sm btn-outline-danger" id="btn-stop-monitor">停监控</button>
+                </div>
+                <hr />
+                <div class="danger-row danger-row--stack">
+                  <div class="fw-semibold">发送到群</div>
+                  <div class="row g-2 align-items-end send-form">
+                    <div class="col-md-4">
+                      <label class="form-label" for="send-group">目标群</label>
+                      <select class="form-select form-select-sm" id="send-group"></select>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label" for="send-what">内容</label>
+                      <select class="form-select form-select-sm" id="send-what">
+                        <option value="match_card">赛况卡</option>
+                        <option value="schedule_card">赛程卡</option>
+                        <option value="recap_card">热度战报卡</option>
+                        <option value="meme_card">单条梗卡</option>
+                        <option value="prediction_card">竞猜支持率卡</option>
+                        <option value="welcome_card">10秒上手卡</option>
+                        <option value="live_status">开播状态</option>
+                        <option value="help">帮助小卡</option>
+                        <option value="daily_top">今日高位</option>
+                        <option value="meme_push_preview">一条梗</option>
+                        <option value="random_1">随机 1 条梗</option>
+                        <option value="random_2">随机 2 条梗</option>
+                        <option value="random_3">随机 3 条梗</option>
+                        <option value="random_4">随机 4 条梗</option>
+                        <option value="random_5">随机 5 条梗</option>
+                        <option value="meme_new">最新一条梗</option>
+                        <option value="hot_24h">热门</option>
+                        <option value="stale_hot">热榜</option>
+                        <option value="stale_rank">烂榜</option>
+                        <option value="growth_rank">梗师榜</option>
+                        <option value="match_list">大赛列表</option>
+                        <option value="in_progress">进行中赛事</option>
+                      </select>
+                    </div>
+                    <div class="col-md-4">
+                      <button type="button" class="btn btn-sm btn-danger w-100" id="btn-send-group">发到该群…</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="tab-panel d-none" data-panel="help" id="panel-help" role="tabpanel" aria-labelledby="tab-help">
+            <div class="row row-cards">
+              <div class="col-lg-7">
+                <div class="card">
+                  <div class="card-header"><h2 class="card-title">群指令</h2></div>
+                  <div class="card-body"><div id="help-commands"></div></div>
+                </div>
+              </div>
+              <div class="col-lg-5">
+                <div class="card">
+                  <div class="card-header"><h2 class="card-title">6657 help 输出</h2></div>
+                  <div class="card-body"><pre class="debug-result mb-0" id="help-reply"></pre></div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="send-dialog" aria-labelledby="send-dialog-title" class="confirm-dialog">
+    <form method="dialog">
+      <h2 class="confirm-dialog__title" id="send-dialog-title">确认发送到群？</h2>
+      <p class="confirm-dialog__body" id="send-dialog-body"></p>
+      <div class="confirm-dialog__actions">
+        <button type="submit" class="btn btn-sm btn-danger" value="send" id="send-dialog-ok">发送</button>
+        <button type="submit" class="btn btn-sm" value="cancel" autofocus>取消</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="stop-dialog" aria-labelledby="stop-dialog-title" class="confirm-dialog">
+    <form method="dialog">
+      <h2 class="confirm-dialog__title" id="stop-dialog-title">确认停止监控？</h2>
+      <p class="confirm-dialog__body">暂停当前自动推送，换场或恢复自动匹配后继续。</p>
+      <div class="confirm-dialog__actions">
+        <button type="submit" class="btn btn-sm btn-danger" value="stop">停止</button>
+        <button type="submit" class="btn btn-sm" value="cancel" autofocus>取消</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="doctor-dialog" aria-labelledby="doctor-dialog-title" class="confirm-dialog doctor-dialog">
+    <form method="dialog">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <h2 class="confirm-dialog__title mb-0" id="doctor-dialog-title">系统体检</h2>
+        <span class="badge bg-secondary-lt" id="doctor-summary">检查中…</span>
+      </div>
+      <div id="doctor-checks" class="doctor-checks my-3"></div>
+      <div class="confirm-dialog__actions">
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-doctor-rerun">重检</button>
+        <button type="submit" class="btn btn-sm btn-primary" value="close" autofocus>关闭</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="save-bar" class="save-bar d-none" role="status">
+    <div class="container-xl d-flex flex-wrap align-items-center gap-2">
+      <span>有未保存的修改</span>
+      <div class="ms-auto btn-list">
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-reload-cfg">放弃</button>
+        <button type="submit" form="cfg-form" class="btn btn-sm btn-primary" id="btn-save">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-wrap">
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

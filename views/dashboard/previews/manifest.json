@@ -1,0 +1,80 @@
+{
+  "sample_data": true,
+  "preview_date": "2026-12-07",
+  "generator": "tests/generate_previews.py",
+  "cjk_font_name": "NotoSansCJK-Regular.ttc",
+  "images": {
+    "card-match.png": {
+      "width": 900,
+      "height": 552,
+      "bytes": 61806,
+      "sha256": "dd4a4705b4c4f95365b37476153aa713285ad92729a55d181f8047b0b207f336"
+    },
+    "card-golive.png": {
+      "width": 900,
+      "height": 612,
+      "bytes": 66039,
+      "sha256": "40f7c6f7e75d85c0a4f7b763649e9e5a76ce878d35a4aed396e29301d2db3495"
+    },
+    "card-map-end.png": {
+      "width": 900,
+      "height": 654,
+      "bytes": 70224,
+      "sha256": "0c53859807b390d9c6fef269b39a485d0245c6efefa597d308da238ebd2965a1"
+    },
+    "card-series-end.png": {
+      "width": 900,
+      "height": 732,
+      "bytes": 88995,
+      "sha256": "68702b07cbd7782e0f25e4a3a0cdae1ee0034b7edb139aeeaf124b5a4e129df9"
+    },
+    "card-schedule.png": {
+      "width": 900,
+      "height": 480,
+      "bytes": 56456,
+      "sha256": "a417b462e6b2a962f8681665483b9ce11fd074b0dc691595089883152ed60271"
+    },
+    "card-recap.png": {
+      "width": 900,
+      "height": 638,
+      "bytes": 81610,
+      "sha256": "f016d01c28c8c1f1a8f3c2707ccf277ed88d03aa0b313a754e845ba002b3a2fd"
+    },
+    "card-meme.png": {
+      "width": 900,
+      "height": 286,
+      "bytes": 23021,
+      "sha256": "654ec9809ed7f8c0f6f0674559f29d540e0e777198c5b7e62d72c7028d889f31"
+    },
+    "meme-push-preview.png": {
+      "width": 900,
+      "height": 286,
+      "bytes": 22740,
+      "sha256": "1a387ed8f72567fa172ac4a66c45a860ffbe392a4afc5f418b84abd264cd8e09"
+    },
+    "card-prediction.png": {
+      "width": 900,
+      "height": 510,
+      "bytes": 56371,
+      "sha256": "d72c3c81ef38308706e47ccf1dd76ee3057c155609ba2618d7fd040bfcabcb76"
+    },
+    "card-welcome.png": {
+      "width": 900,
+      "height": 566,
+      "bytes": 86749,
+      "sha256": "c51c1631955e018e42ba47e4f3840ea4308e7f62ffa0f15f51a97718cd6a968d"
+    },
+    "card-help.png": {
+      "width": 900,
+      "height": 616,
+      "bytes": 60797,
+      "sha256": "5f08af09b3857b538dc62915c0dd707d7d07bad841ae5115c72e7257ebb8b608"
+    },
+    "daily-top-preview.png": {
+      "width": 900,
+      "height": 558,
+      "bytes": 82490,
+      "sha256": "6979db8ab27ed6d37b1e91706d175bcaf919fc36980a9dd99d54fb3b8a122752"
+    }
+  }
+}

@@ -1,0 +1,345 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-11-18",
+  "source": "human-curated plugin defaults; not a live ranking or a third-party data feed",
+  "notes": [
+    "Event tiers are coarse editorial bands for a Chinese CS2 broadcast context (S / A+ / A / below).",
+    "Team strength and popularity are separate human-preference bands, not HLTV/5E/Valve rankings.",
+    "Unknown events and unknown teams deliberately have no high band; callers must handle that as missing data.",
+    "Aliases are matched as whole names/phrases (official names, common translations and abbreviations), never as loose substrings."
+  ],
+  "event_tiers": [
+    {
+      "id": "blast-rivals",
+      "tier": "S",
+      "priority": 95,
+      "aliases": [
+        "blast rivals",
+        "blast premier rivals",
+        "blast 巅峰赛",
+        "blast巅峰赛",
+        "blast 对抗赛",
+        "blast对抗赛"
+      ]
+    },
+    {
+      "id": "blast-premier-world-final",
+      "tier": "S",
+      "priority": 94,
+      "aliases": [
+        "blast premier world final",
+        "blast world final",
+        "blast premier world finals",
+        "blast 世界总决赛",
+        "blast 全球总决赛"
+      ]
+    },
+    {
+      "id": "blast-premier-fall-final",
+      "tier": "A+",
+      "priority": 82,
+      "aliases": [
+        "blast premier fall final",
+        "blast fall final",
+        "blast 秋季总决赛"
+      ]
+    },
+    {
+      "id": "blast-premier-spring-final",
+      "tier": "A+",
+      "priority": 82,
+      "aliases": [
+        "blast premier spring final",
+        "blast spring final",
+        "blast 春季总决赛"
+      ]
+    },
+    {
+      "id": "blast-premier",
+      "tier": "A+",
+      "priority": 74,
+      "aliases": [
+        "blast premier"
+      ]
+    },
+    {
+      "id": "blast-open",
+      "tier": "A",
+      "priority": 60,
+      "aliases": [
+        "blast open",
+        "blast 公开赛"
+      ]
+    },
+    {
+      "id": "blast-rising",
+      "tier": "below",
+      "priority": 20,
+      "aliases": [
+        "blast rising",
+        "blast 新星赛"
+      ]
+    },
+    {
+      "id": "iem-katowice",
+      "tier": "S",
+      "priority": 93,
+      "aliases": [
+        "iem katowice",
+        "intel extreme masters katowice",
+        "iem 卡托维兹",
+        "英特尔极限大师赛 卡托维兹"
+      ]
+    },
+    {
+      "id": "iem-cologne",
+      "tier": "S",
+      "priority": 93,
+      "aliases": [
+        "iem cologne",
+        "intel extreme masters cologne",
+        "iem 科隆",
+        "英特尔极限大师赛 科隆"
+      ]
+    },
+    {
+      "id": "iem-dallas",
+      "tier": "A+",
+      "priority": 76,
+      "aliases": [
+        "iem dallas",
+        "intel extreme masters dallas",
+        "iem 达拉斯"
+      ]
+    },
+    {
+      "id": "iem-chengdu",
+      "tier": "A+",
+      "priority": 76,
+      "aliases": [
+        "iem chengdu",
+        "intel extreme masters chengdu",
+        "iem 成都"
+      ]
+    },
+    {
+      "id": "iem-rio",
+      "tier": "A+",
+      "priority": 76,
+      "aliases": [
+        "iem rio",
+        "iem rio de janeiro",
+        "intel extreme masters rio",
+        "iem 里约"
+      ]
+    },
+    {
+      "id": "iem-sydney",
+      "tier": "A+",
+      "priority": 74,
+      "aliases": [
+        "iem sydney",
+        "intel extreme masters sydney",
+        "iem 悉尼"
+      ]
+    },
+    {
+      "id": "iem",
+      "tier": "A+",
+      "priority": 70,
+      "aliases": [
+        "iem",
+        "intel extreme masters",
+        "英特尔极限大师赛"
+      ]
+    },
+    {
+      "id": "esl-pro-league",
+      "tier": "S",
+      "priority": 90,
+      "aliases": [
+        "esl pro league",
+        "esl职业联赛",
+        "esl 职业联赛",
+        "epl"
+      ]
+    },
+    {
+      "id": "esl-one",
+      "tier": "A+",
+      "priority": 72,
+      "aliases": [
+        "esl one"
+      ]
+    },
+    {
+      "id": "esl-challenger-league",
+      "tier": "below",
+      "priority": 20,
+      "aliases": [
+        "esl challenger league",
+        "esl 挑战者联赛",
+        "ecl"
+      ]
+    },
+    {
+      "id": "pgl-major",
+      "tier": "S+",
+      "priority": 100,
+      "aliases": [
+        "pgl major",
+        "pgl 特级锦标赛"
+      ]
+    },
+    {
+      "id": "perfect-world-major",
+      "tier": "S+",
+      "priority": 100,
+      "aliases": [
+        "perfect world major",
+        "完美世界 major",
+        "完美世界特级锦标赛"
+      ]
+    },
+    {
+      "id": "starladder-major",
+      "tier": "S+",
+      "priority": 100,
+      "aliases": [
+        "starladder major",
+        "star ladder major",
+        "starladder 特级锦标赛"
+      ]
+    },
+    {
+      "id": "valve-major",
+      "tier": "S+",
+      "priority": 98,
+      "aliases": [
+        "valve major",
+        "cs2 major",
+        "cs major",
+        "major championship",
+        "major 特级锦标赛",
+        "特级锦标赛"
+      ]
+    },
+    {
+      "id": "major",
+      "tier": "S",
+      "priority": 88,
+      "aliases": [
+        "major"
+      ]
+    },
+    {
+      "id": "esports-world-cup",
+      "tier": "S",
+      "priority": 92,
+      "aliases": [
+        "esports world cup",
+        "ewc",
+        "电竞世界杯"
+      ]
+    },
+    {
+      "id": "pgl",
+      "tier": "A+",
+      "priority": 68,
+      "aliases": [
+        "pgl"
+      ]
+    },
+    {
+      "id": "starladder",
+      "tier": "A+",
+      "priority": 66,
+      "aliases": [
+        "starladder",
+        "star ladder"
+      ]
+    },
+    {
+      "id": "thunderpick-world-championship",
+      "tier": "A",
+      "priority": 62,
+      "aliases": [
+        "thunderpick world championship",
+        "thunderpick 世界锦标赛"
+      ]
+    },
+    {
+      "id": "fissure",
+      "tier": "A",
+      "priority": 58,
+      "aliases": [
+        "fissure",
+        "fissure playground"
+      ]
+    },
+    {
+      "id": "betboom",
+      "tier": "A",
+      "priority": 56,
+      "aliases": [
+        "betboom",
+        "betboom dacha"
+      ]
+    },
+    {
+      "id": "cct",
+      "tier": "below",
+      "priority": 18,
+      "aliases": [
+        "cct",
+        "champion of champions tour"
+      ]
+    },
+    {
+      "id": "united21",
+      "tier": "below",
+      "priority": 12,
+      "aliases": [
+        "united21"
+      ]
+    },
+    {
+      "id": "european-pro-league",
+      "tier": "below",
+      "priority": 10,
+      "aliases": [
+        "european pro league"
+      ]
+    }
+  ],
+  "team_bands": [
+    {"team": "Vitality", "aliases": ["Team Vitality", "小蜜蜂", "法国小蜜蜂"], "strength": 5, "popularity": 5},
+    {"team": "Team Falcons", "aliases": ["Falcons"], "strength": 5, "popularity": 5},
+    {"team": "G2 Esports", "aliases": ["G2"], "strength": 5, "popularity": 5},
+    {"team": "Team Spirit", "aliases": ["Spirit"], "strength": 5, "popularity": 5},
+    {"team": "FURIA", "aliases": ["FURIA Esports", "黑豹"], "strength": 5, "popularity": 5},
+    {"team": "MOUZ", "aliases": ["Mousesports", "老鼠"], "strength": 5, "popularity": 5},
+    {"team": "FUT Esports", "aliases": ["FUT"], "strength": 5, "popularity": 5},
+    {"team": "Natus Vincere", "aliases": ["NAVI", "NaVi", "天生赢家"], "strength": 5, "popularity": 5},
+    {"team": "The MongolZ", "aliases": ["MongolZ"], "strength": 5, "popularity": 5},
+    {"team": "Astralis", "aliases": [], "strength": 4, "popularity": 4},
+    {"team": "FaZe Clan", "aliases": ["FaZe"], "strength": 4, "popularity": 5},
+    {"team": "Team Liquid", "aliases": ["Liquid"], "strength": 4, "popularity": 4},
+    {"team": "Virtus.pro", "aliases": ["VP"], "strength": 3, "popularity": 4},
+    {"team": "paiN Gaming", "aliases": ["paiN"], "strength": 4, "popularity": 3},
+    {"team": "3DMAX", "aliases": [], "strength": 3, "popularity": 3},
+    {"team": "Heroic", "aliases": [], "strength": 3, "popularity": 3},
+    {"team": "Aurora", "aliases": ["Aurora Gaming"], "strength": 3, "popularity": 3},
+    {"team": "BIG", "aliases": [], "strength": 3, "popularity": 3},
+    {"team": "TYLOO", "aliases": [], "strength": 3, "popularity": 4},
+    {"team": "Lynn Vision", "aliases": ["LVG"], "strength": 2, "popularity": 3},
+    {"team": "Rare Atom", "aliases": [], "strength": 2, "popularity": 3},
+    {"team": "Complexity", "aliases": ["coL"], "strength": 3, "popularity": 3},
+    {"team": "Ninjas in Pyjamas", "aliases": ["NIP"], "strength": 3, "popularity": 3},
+    {"team": "fnatic", "aliases": [], "strength": 3, "popularity": 3},
+    {"team": "Imperial", "aliases": ["Imperial Esports"], "strength": 2, "popularity": 3},
+    {"team": "MIBR", "aliases": [], "strength": 2, "popularity": 3},
+    {"team": "Legacy", "aliases": [], "strength": 3, "popularity": 3},
+    {"team": "BetBoom Team", "aliases": ["BetBoom"], "strength": 3, "popularity": 3}
+  ]
+}

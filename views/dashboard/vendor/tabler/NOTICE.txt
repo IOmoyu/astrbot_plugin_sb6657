@@ -1,0 +1,13 @@
+Tabler CSS vendored for the 6657 plugin dashboard.
+
+Package: @tabler/core
+Version: 1.7.4
+License: MIT (see LICENSE in this folder)
+Upstream: https://github.com/tabler/tabler
+Homepage: https://tabler.io
+
+Vendored file:
+  tabler.min.css  (dist/css/tabler.min.css from @tabler/core@1.7.4)
+
+Tabler JavaScript, icon webfonts, and other Tabler CSS bundles
+(tabler-vendors, flags, payments, etc.) are intentionally not included.
