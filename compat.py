@@ -37,13 +37,9 @@ def resolve_plugin_data_dir(plugin_name: str) -> Path:
                 continue
     except Exception:
         pass
-    for base in (Path('data/plugin_data') / plugin_name, Path('/tmp') / plugin_name):
-        try:
-            base.mkdir(parents=True, exist_ok=True)
-            return base
-        except OSError:
-            continue
-    return Path('/tmp')
+    base = Path('data/plugin_data') / plugin_name
+    base.mkdir(parents=True, exist_ok=True)
+    return base
 
 
 def safe_save_config(config: Any) -> bool:

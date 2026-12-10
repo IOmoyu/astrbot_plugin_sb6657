@@ -9,7 +9,7 @@ Han / WenQuanYi paths, user-local fonts and explicit local font paths; the plugi
 
 from __future__ import annotations
 
-import logging
+from astrbot.api import logger
 import os
 import re
 import threading
@@ -28,7 +28,6 @@ except ImportError:  # script / tests
     from render_cache_utils import cached_png, file_stamp
 
 TZ_SHANGHAI = ZoneInfo("Asia/Shanghai")
-logger = logging.getLogger("sb6657.daily_top_card")
 
 CARD_WIDTH = 900
 TITLE = "今日高位 Top"

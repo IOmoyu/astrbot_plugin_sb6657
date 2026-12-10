@@ -600,17 +600,7 @@ class SB6657BarragePlugin(Star):
         if not lines: return '站内梗师榜暂无数据。'
         return '站内梗师榜：\n' + '\n'.join(lines)
     def _resolve_data_dir(self) -> Path:
-        try:
-            from astrbot.api.star import StarTools
-            d = StarTools.get_data_dir(); p = Path(str(d)); p.mkdir(parents=True, exist_ok=True)
-            return p
-        except Exception: pass
-        p = Path('data/plugin_data/astrbot_plugin_sb6657')
-        try:
-            p.mkdir(parents=True, exist_ok=True)
-        except Exception:
-            p = Path('/tmp/astrbot_plugin_sb6657'); p.mkdir(parents=True, exist_ok=True)
-        return p
+        return resolve_plugin_data_dir('astrbot_plugin_sb6657')
     def _douyu_room_id(self) -> str: return self._cfg_str('douyu_room_id', '6657').strip() or '6657'
     def _douyu_rid(self) -> str: return self._cfg_str('douyu_rid', '6979222').strip() or '6979222'
     def _douyin_web_rid(self) -> str: return self._cfg_str('douyin_web_rid', DOUYIN_WEB_RID_DEFAULT).strip() or DOUYIN_WEB_RID_DEFAULT
