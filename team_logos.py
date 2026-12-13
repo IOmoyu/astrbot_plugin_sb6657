@@ -9,22 +9,13 @@ import threading
 import time
 import urllib.parse
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
-LOGO_HOST = 'liquipedia.net'; LOGO_PX = 240; MIN_FETCH_GAP_SEC = 1.5; FAIL_RETRY_SEC = 600.0; MAX_AGE_SEC = 30 * 86400.0; MAX_BYTES = 3 * 1024 * 1024
-TEAM_TTL_SEC = 7 * 86400.0; FIVEEPLAY_REFERER = 'https://event.5eplay.com/'; _REMOTE_SUFFIXES = ('5eplay.com', '5eplaycdn.com', 'bo3.gg')
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
+LOGO_PX = 240; MIN_FETCH_GAP_SEC = 1.5; FAIL_RETRY_SEC = 600.0; MAX_AGE_SEC = 30 * 86400.0; MAX_BYTES = 3 * 1024 * 1024
+TEAM_TTL_SEC = 7 * 86400.0; FIVEEPLAY_REFERER = 'https://event.5eplay.com/'; _REMOTE_SUFFIXES = ('5eplay.com', '5eplaycdn.com', 'wmpvp.com', 'pwesports.cn')
 _THUMB_RE = re.compile('(/thumb/.+/)(\\d+)px-([^/]+)$')
 def logo_url(raw: str, px: int=LOGO_PX) -> str:
-    s = (raw or '').strip()
-    if not s: return ''
-    if s.startswith('//'): s = 'https:' + s
-    elif s.startswith('/'): s = f'https://{LOGO_HOST}{s}'
-    u = urllib.parse.urlparse(s)
-    if u.scheme != 'https' or (u.hostname or '').lower() != LOGO_HOST: return ''
-    path = _THUMB_RE.sub(lambda m: f'{m.group(1)}{int(px)}px-{m.group(3)}', u.path)
-    return urllib.parse.urlunparse(('https', u.netloc, path, '', '', ''))
+    return remote_logo_url(raw)
 def remote_logo_url(raw: str) -> str:
-    lp = logo_url(raw)
-    if lp: return lp
     s = (raw or '').strip()
     if s.startswith('//'): s = 'https:' + s
     u = urllib.parse.urlparse(s); host = (u.hostname or '').lower()
@@ -153,8 +144,8 @@ def builtin_team_badge(name: str) -> Optional[Path]:
     return cand if cand.is_file() else None
 
 class LogoCache:
-    def __init__(self, cache_dir: Path, *, user_agent: str, fetch: Optional[Callable[[str], bytes]]=None, min_gap: float=MIN_FETCH_GAP_SEC, sleep: Callable[[float], None]=time.sleep, clock: Callable[[], float]=time.time, team_ttl: float=TEAM_TTL_SEC, bo3_lookup: Optional[Callable[[str], str]]=None) -> None:
-        self.dir = Path(cache_dir); self.team_ttl = float(team_ttl); self.bo3_lookup = bo3_lookup; self._index: Optional[Dict[str, str]] = None
+    def __init__(self, cache_dir: Path, *, user_agent: str, fetch: Optional[Callable[[str], bytes]]=None, min_gap: float=MIN_FETCH_GAP_SEC, sleep: Callable[[float], None]=time.sleep, clock: Callable[[], float]=time.time, team_ttl: float=TEAM_TTL_SEC) -> None:
+        self.dir = Path(cache_dir); self.team_ttl = float(team_ttl); self._index: Optional[Dict[str, str]] = None
         self._book: Optional[Dict[str, Any]] = None; self._team_failed: Dict[str, float] = {}; self.user_agent = user_agent
         self._network_enabled = (fetch is not None) or (str(user_agent or '').strip().lower() != 'offline'); self._fetch = fetch or self._http_fetch; self.min_gap = float(min_gap); self._sleep = sleep; self._clock = clock; self._lock = threading.RLock()
         self._last_fetch = 0.0; self._failed: Dict[str, float] = {}
@@ -224,7 +215,7 @@ class LogoCache:
     def index_matches(self, matches: Iterable[Any]) -> None:
         for m in matches or []:
             raw = getattr(m, 'raw', None) or {}
-            if getattr(m, 'source', '') not in ('liquipedia', 'pandascore', 'sample'): continue
+            if getattr(m, 'source', '') not in ('dual', 'sample'): continue
             self.remember(getattr(m, 'team1', ''), str(raw.get('logo1') or '')); self.remember(getattr(m, 'team2', ''), str(raw.get('logo2') or ''))
     def _book_path(self) -> Path: return self.dir / f'team_fp.{TEAM_FILE_REV}.json'
     def _load_book(self) -> Dict[str, Any]:
@@ -306,14 +297,6 @@ class LogoCache:
                 return tp
             for raw in (own_url, self._load_index().get(key, '')):
                 hit = attempt(raw)
-                if hit:
-                    self._team_failed.pop(key, None)
-                    return hit
-            if self.bo3_lookup is not None:
-                try:
-                    raw = self.bo3_lookup(name)
-                except Exception: raw = ''
-                hit = attempt(raw if isinstance(raw, str) else '')
                 if hit:
                     self._team_failed.pop(key, None)
                     return hit

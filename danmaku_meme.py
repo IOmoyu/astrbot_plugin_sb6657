@@ -66,16 +66,18 @@ class DanmakuMemeTracker:
                  min_senders: int = DEFAULT_MIN_SENDERS, clock=time.time) -> None:
         self.window_sec = max(10.0, float(window_sec)); self.min_count = max(2, int(min_count)); self.min_senders = max(2, int(min_senders))
         self._clock = clock; self._events: Deque[Tuple[float, str, str, str]] = deque()
-        self._raw_ticks: Deque[Tuple[float, str]] = deque(maxlen=MAX_EVENTS); self._counts: Dict[str, int] = defaultdict(int)
+        self._raw_ticks: Deque[Tuple[float, str]] = deque(maxlen=60000); self._counts: Dict[str, int] = defaultdict(int)
         self._sender_counts: Dict[str, Dict[str, int]] = defaultdict(lambda: defaultdict(int))
         self._text_counts: Dict[str, Counter[str]] = defaultdict(Counter); self._emitted: Dict[str, float] = {}
         self._recent_emitted: Deque[Dict[str, Any]] = deque(maxlen=30); self._last_emitted_gc: float = 0.0; self.total_observed = 0
         self.peak_msgs_per_min = 0.0
     def observe(self, text: object, sender: object, *, now: Optional[float] = None) -> Optional[str]:
         when = float(self._clock()) if now is None else float(now); who = str(sender or "").strip(); self.total_observed += 1
-        if who:
-            self._raw_ticks.append((when, who))
-        else:
+        self._raw_ticks.append((when, who))
+        while self._raw_ticks and self._raw_ticks[0][0] <= when - 60:
+            self._raw_ticks.popleft()
+        self.peak_msgs_per_min = max(self.peak_msgs_per_min, len(self._raw_ticks))
+        if not who:
             return None
         parsed = _parse_danmaku_cached(str(text or ""))
         if parsed is None:
@@ -120,7 +122,7 @@ class DanmakuMemeTracker:
             self._dec_sample(evs.popleft())
         while len(evs) > MAX_EVENTS:
             self._dec_sample(evs.popleft())
-        while raw and raw[0][0] < raw_cutoff:
+        while raw and raw[0][0] <= raw_cutoff:
             raw.popleft()
         if self._emitted and (now - self._last_emitted_gc) >= self.window_sec:
             self._last_emitted_gc = now; lim = self.window_sec * 4
@@ -140,13 +142,14 @@ class DanmakuMemeTracker:
         lbl, code = _hype_level(mpm)
         return {
             "msgs_per_min": int(round(mpm)), "peak_msgs_per_min": int(round(self.peak_msgs_per_min)),
-            "unique_senders_per_min": len({s for _, s in self._raw_ticks}),
+            "unique_senders_per_min": len({s for _, s in self._raw_ticks if s}),
             "hype_level": lbl, "hype_code": code, "total_observed": self.total_observed,
             "top_phrases": self.top_phrases(limit=6, now=when), "recent_emitted": list(self._recent_emitted)[:10],
         }
     def recent_emitted(self, *, limit: int = 10) -> List[Dict[str, Any]]:
         return list(self._recent_emitted)[:max(1, int(limit))]
     def reset(self) -> None:
+        self.total_observed = self.peak_msgs_per_min = 0
         for obj in (self._events, self._raw_ticks, self._counts, self._sender_counts, self._text_counts, self._emitted, self._recent_emitted):
             obj.clear()
 normalize_text, text_key, should_count_danmaku = normalize_danmaku_text, danmaku_text_key, is_meaningful_danmaku

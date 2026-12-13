@@ -1,80 +1,78 @@
 {
+  "preview_date": "2026-12-13",
   "sample_data": true,
-  "preview_date": "2026-12-07",
-  "generator": "tests/generate_previews.py",
-  "cjk_font_name": "NotoSansCJK-Regular.ttc",
   "images": {
     "card-match.png": {
-      "width": 900,
-      "height": 498,
-      "bytes": 39942,
-      "sha256": "457fc30be29b4a6f2915b0d1c5626f5cee9ed674e9b065a16f124af9c32fab7e"
-    },
-    "card-golive.png": {
-      "width": 900,
-      "height": 558,
-      "bytes": 44199,
-      "sha256": "6af4bb116a94db78b53c6d63446e39444e3e3ef37b9c5a23f604896f19cc310e"
+      "width": 1000,
+      "height": 1557,
+      "bytes": 164919,
+      "sha256": "1a4306d12c68f162aefd5394dc50c74d2499d1d0f6871d72c0ecc77b26387ad2"
     },
     "card-map-end.png": {
-      "width": 900,
-      "height": 654,
-      "bytes": 54319,
-      "sha256": "23871b5860729beb00cc35cc94e05436cc092db70978566f1838a97720f3752d"
+      "width": 1000,
+      "height": 1506,
+      "bytes": 194105,
+      "sha256": "9f664dde6898e64e4556e4a7748f51fd741b8334cb37229cbd26fa800d949012"
     },
     "card-series-end.png": {
-      "width": 900,
-      "height": 674,
-      "bytes": 61682,
-      "sha256": "c6e6176491585e13152aab26e92a73db91c1b1837a34c687ec4cdb54a4b41fbb"
+      "width": 1000,
+      "height": 1467,
+      "bytes": 188850,
+      "sha256": "191077cb8475aae595c5e55bf66839246545881a277b7903f6c489825703c8cc"
+    },
+    "card-golive.png": {
+      "width": 1000,
+      "height": 770,
+      "bytes": 92551,
+      "sha256": "d8dee54290f7367bb6ec0dc4b2736b70f0de572ac4967f79de1b1aca421ccb80"
     },
     "card-schedule.png": {
-      "width": 900,
-      "height": 480,
-      "bytes": 56290,
-      "sha256": "4710c09c067e237f8dc49a4c8649b9884acbf5e2552220bcaa5ea7a20ca4bd5b"
+      "width": 1000,
+      "height": 895,
+      "bytes": 101838,
+      "sha256": "02dc76055e346b3a82f7216c43f45a6c7dac08ba924a3fff0afaadddcfa4ac50"
     },
     "card-recap.png": {
-      "width": 900,
-      "height": 638,
-      "bytes": 81746,
-      "sha256": "b17efa0e6b40037b8562c6d69fc21fd05434693db94ea40655e7d59f7f60790e"
+      "width": 1000,
+      "height": 1235,
+      "bytes": 124126,
+      "sha256": "1f8ebd0ac9d7322472e1edab1584a7721de132ab4282d1fb3449c998f8d910eb"
     },
     "card-meme.png": {
-      "width": 900,
-      "height": 306,
-      "bytes": 26773,
-      "sha256": "ee7f7f679c1421d8e16b7e194e9494ac51453ea9642e95d0ce3c8f192d5ea655"
-    },
-    "meme-push-preview.png": {
-      "width": 900,
-      "height": 306,
-      "bytes": 26081,
-      "sha256": "fccaf140ecdf2d5f30d4e23b6841b9cc56c9fa7c89591cb5f01a95d4831270e7"
+      "width": 1000,
+      "height": 717,
+      "bytes": 73801,
+      "sha256": "1b81e9d200e7d0af1f02f6481733591391ded53a600242276ce25f997ef91fc3"
     },
     "card-prediction.png": {
-      "width": 900,
-      "height": 510,
-      "bytes": 44149,
-      "sha256": "7757752528675c11307e0c53bc405f00b3b4fac3da653450c551ac7d13352e03"
+      "width": 1000,
+      "height": 830,
+      "bytes": 101927,
+      "sha256": "649f4524a6e0dce2c888ea76910b03a48b0a4a37a72186deea4af96377ca35dd"
     },
     "card-welcome.png": {
-      "width": 900,
-      "height": 566,
-      "bytes": 87491,
-      "sha256": "5015bc1baa2405468acaa1bb3e80db0b5f80a8e705c0eb5f71eb26edc8d4c899"
+      "width": 1000,
+      "height": 1278,
+      "bytes": 138000,
+      "sha256": "f2b6df4505d29fe0fd3ed3bbda8ddc63dbfc06345eadafb09e24fa4a1ac43ca7"
     },
     "card-help.png": {
-      "width": 900,
-      "height": 616,
-      "bytes": 55078,
-      "sha256": "8c1a03b590eeabe02542a960523994cb344f79a023ebb7aad713eb40021ea923"
+      "width": 1000,
+      "height": 919,
+      "bytes": 107096,
+      "sha256": "54a8403476e550e85079fff7a737c506bbb4752e36d380e5b88e91a369e78ec4"
     },
     "daily-top-preview.png": {
-      "width": 900,
-      "height": 558,
-      "bytes": 77297,
-      "sha256": "c640bf72846b995807065b1c9472056abb1c063bbd68c22805db34e9da830ab4"
+      "width": 1000,
+      "height": 1305,
+      "bytes": 163349,
+      "sha256": "7b9722218d3fa7edba83d1d2af9494f10d0222bde09388359d6b665c0a935a8c"
+    },
+    "meme-push-preview.png": {
+      "width": 1000,
+      "height": 717,
+      "bytes": 65033,
+      "sha256": "c812fc5ffc0c88e1b1e5365333faf745ac86efbadd65a977b6d23b7f432539a4"
     }
   }
 }

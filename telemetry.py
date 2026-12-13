@@ -5,7 +5,7 @@ from collections import deque
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Deque, Dict, List, Optional
-TZ_SHANGHAI = timezone(timedelta(hours=8)); DEFAULT_SOURCES = ("sb6657", "douyu", "douyin", "pandascore")
+TZ_SHANGHAI = timezone(timedelta(hours=8)); DEFAULT_SOURCES = ("sb6657", "douyu", "douyin", "dual")
 @dataclass
 class SourceHealth:
     name: str; ok_count: int = 0; err_count: int = 0; consecutive_errors: int = 0; last_ok_ts: float = 0.0; last_err_ts: float = 0.0; last_error: str = ""

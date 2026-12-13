@@ -92,7 +92,7 @@ def format_combined_status_text(snap: CombinedSnapshot, *, douyu_short_id: str='
     if snap.uncertain: lines.append('说明：有平台查询失败且没有确认开播，本轮不作为下播。')
     return '\n'.join(lines)
 def render_combined_message(template: str, *, snap: CombinedSnapshot, douyu_short_id: str='6657', douyin_web_rid: str='', default: str='') -> str:
-    text = template or default or '玩机器开播了：{url}'; url = snap.primary_url(douyu_short_id=douyu_short_id, douyin_web_rid=douyin_web_rid)
+    text = template or default or '玩机器开播了。'; url = snap.primary_url(douyu_short_id=douyu_short_id, douyin_web_rid=douyin_web_rid)
     douyu_url = f'https://www.douyu.com/{douyu_short_id}'; dy_rid = douyin_web_rid or (snap.douyin.web_rid if snap.douyin else '')
     douyin_url = douyin_live_url(dy_rid) if dy_rid else ''; rid = snap.primary_rid()
     return text.replace('{url}', url).replace('{room_name}', snap.room_name() or '').replace('{owner}', snap.owner_name() or '').replace('{short_id}', str(douyu_short_id)).replace('{rid}', str(rid)).replace('{platform}', snap.platform_label()).replace('{douyu_url}', douyu_url).replace('{douyin_url}', douyin_url).strip()

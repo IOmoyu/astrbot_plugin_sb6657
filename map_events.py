@@ -101,8 +101,6 @@ class MapEndTracker:
         if not mid:
             return None
         if not maps and not (rec and rec.get("last_maps")):
-            # Series-level results without map details (e.g. PandaScore free tier or
-            # Liquipedia before/without wikitext detail). Establish a live baseline,
             # then emit the final series event once without inventing a map.
             if rec is None:
                 self.state[mid] = {"seen": [], "final": bool(finished), "ts": time.time(), "last_maps": []}

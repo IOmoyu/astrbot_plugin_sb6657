@@ -2,14 +2,12 @@ from __future__ import annotations
 import base64
 import inspect
 import re
-import time
-from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 try:
     from .isolation import TEST_GROUP_ID, TEST_UMO, default_umo_for_group, group_id_from_umo, is_allowed_group_id, is_allowed_umo, normalize_group_id, normalize_test_umo
-except ImportError: from isolation import TEST_GROUP_ID, TEST_UMO, default_umo_for_group, group_id_from_umo, is_allowed_group_id, is_allowed_umo, normalize_group_id, normalize_test_umo
+except ImportError: from isolation import default_umo_for_group, group_id_from_umo, is_allowed_group_id, is_allowed_umo, normalize_group_id, normalize_test_umo
 TZ_SHANGHAI = ZoneInfo('Asia/Shanghai')
 try:
     from .event_names import cn_event_label
@@ -17,8 +15,16 @@ except ImportError:
     try:
         from event_names import cn_event_label
     except Exception: cn_event_label = lambda name, **_k: str(name or '')
-PLUGIN_NAME = 'astrbot_plugin_sb6657'; PLUGIN_VERSION = '1.0.0'
-EDITABLE_CONFIG: Dict[str, Tuple[str, Any]] = {'live_notify_enabled_global': ('bool', True), 'live_notify_cooldown_sec': ('float', 1800.0), 'live_notify_message': ('str', '玩机器在{platform}开播了：{url}\n标题：{room_name}'), 'offline_notify_message': ('str', '玩机器下播了（{platform}）：{url}'), 'live_poll_sec': ('float', 90.0), 'douyu_room_id': ('str', '6657'), 'douyu_rid': ('str', '6979222'), 'live_platforms': ('str', 'douyu,douyin'), 'douyin_web_rid': ('str', '67876457927'), 'douyin_sec_uid': ('str', 'MS4wLjABAAAAKA36rSNJ4BxHeHxre71S1L0Tt8F4v_II7Yk9nBloUQ8'), 'meme_push_enabled_global': ('bool', True), 'meme_push_poll_sec': ('float', 90.0), 'meme_push_min_interval_sec': ('float', 120.0), 'meme_push_max_per_hour': ('int', 10), 'meme_push_prefer_submit': ('bool', True), 'meme_push_max_batch': ('int', 1), 'meme_push_message': ('str', '【新烂梗】{text}'), 'danmaku_meme_push_enabled': ('bool', True), 'danmaku_meme_message': ('str', '【高频弹幕】{text}'), 'danmaku_meme_window_sec': ('float', 75.0), 'danmaku_meme_min_count': ('int', 7), 'danmaku_meme_min_senders': ('int', 4), 'danmaku_meme_min_interval_sec': ('float', 180.0), 'danmaku_meme_max_per_hour': ('int', 6), 'highlight_push_enabled': ('bool', True), 'highlight_listen_without_monitor': ('bool', False), 'highlight_poll_sec': ('float', 120.0), 'onair_await_sec': ('float', 900.0), 'tonight_override_ttl_sec': ('float', 86400.0), 'external_score_enabled': ('bool', True), 'external_score_provider': ('str', 'auto'), 'pandascore_api_key': ('str', ''), 'external_score_poll_sec': ('float', 60.0), 'map_end_push_enabled': ('bool', True), 'watch_card_push_enabled': ('bool', False), 'player_stats_enabled': ('bool', True), 'daily_top_enabled': ('bool', True), 'daily_top_time': ('str', '20:00'), 'card_theme': ('str', 'dark'), 'prediction_enabled': ('bool', False), 'team_watch_enabled': ('bool', True)}
+PLUGIN_NAME = 'astrbot_plugin_sb6657'; PLUGIN_VERSION = '1.1.0'
+if __package__:
+    from . import delivery
+    from .panel_settings import EDITABLE_CONFIG, PANEL, checked_value, normalized_platforms
+    from .result_preferences import set_override, resolve_frequency
+else:
+    import delivery
+    from panel_settings import EDITABLE_CONFIG, PANEL, checked_value, normalized_platforms
+    from result_preferences import set_override, resolve_frequency
+
 def _parse_bool(value: Any) -> bool:
     if isinstance(value, bool): return value
     if isinstance(value, int) and value in (0, 1): return value == 1
@@ -111,13 +117,23 @@ def build_group_table(plugin: Any) -> List[Dict[str, Any]]:
     for row in build_known_groups(plugin):
         gid = row['group_id']; rec = meme_store.get(gid) if isinstance(meme_store, dict) else None
         opted_out = isinstance(rec, dict) and (not _stored_bool(rec.get('enabled'))); monitored = bool(row['live_notify'] or row['meme_push'])
-        rows.append({'group_id': gid, 'umo': row['umo'], 'live_notify': bool(row['live_notify']), 'meme_push': bool(row['meme_push']), 'meme_opted_out': bool(opted_out), 'meme_default': bool(row['meme_push'] and (not isinstance(rec, dict))), 'daily_top': bool(row['daily_top']), 'cards': gid not in card_off, 'cards_active': monitored})
+        rows.append({'group_id': gid, 'umo': row['umo'], 'live_notify': bool(row['live_notify']), 'meme_push': bool(row['meme_push']), 'meme_opted_out': bool(opted_out), 'meme_default': bool(row['meme_push'] and (not isinstance(rec, dict))), 'daily_top': bool(row['daily_top']), 'cards': gid not in card_off, 'cards_active': monitored,
+                     'result_frequency': getattr(plugin, '_result_overrides', {}).get(gid, 'inherit'),
+                     'result_effective': resolve_frequency(plugin, gid) if monitored and hasattr(plugin, '_map_end_push_enabled') else 'off'})
+        rows[-1].update(delivery.describe_group(plugin, rows[-1]))
     return rows
 _GROUP_FIELDS = {'live_notify': ('_optin_groups', '_save_optin_groups', '_maybe_start_live_poller'), 'meme_push': ('_meme_optin_groups', '_save_meme_optin_groups', '_maybe_start_meme_poller'), 'daily_top': ('_daily_top_groups', '_save_daily_top_groups', '_maybe_start_daily_top_task'), 'cards': ('', '', '')}
 def apply_group_update(plugin: Any, payload: Dict[str, Any]) -> Dict[str, Any]:
     if not isinstance(payload, dict): raise ValueError('body must be object')
     field = str(payload.get('field') or '').strip()
-    if field not in _GROUP_FIELDS: raise ValueError('field must be live_notify|meme_push|daily_top|cards')
+    if field == 'result_frequency':
+        gid, _ = _target(plugin, payload)
+        if gid not in {row['group_id'] for row in build_known_groups(plugin)}:
+            raise ValueError('请先添加群')
+        set_override(plugin, gid, payload.get('value'))
+        return {'saved': True, 'field': field, 'group_id': gid, 'groups': build_group_table(plugin)}
+    if field not in _GROUP_FIELDS:
+        raise ValueError('未知的群设置')
     gid, umo = _target(plugin, payload); enabled = _parse_bool(payload.get('enabled'))
     if field == 'cards':
         setter = getattr(plugin, '_set_group_cards', None)
@@ -230,7 +246,8 @@ def _danmaku_payload(plugin: Any, task_running: bool) -> Dict[str, Any]:
     except Exception: global_on = True
     has_optins = False
     try:
-        if hasattr(plugin, '_enabled_meme_optins'): has_optins = bool(plugin._enabled_meme_optins())
+        if hasattr(plugin, '_meme_targets'): has_optins = bool(plugin._meme_targets())
+        elif hasattr(plugin, '_enabled_meme_optins'): has_optins = bool(plugin._enabled_meme_optins())
         else:
             groups = getattr(plugin, '_meme_optin_groups', {}) or {}
             has_optins = any((isinstance(meta, dict) and meta.get('enabled') and str(meta.get('umo') or '').strip() for meta in groups.values()))
@@ -241,12 +258,14 @@ def _danmaku_payload(plugin: Any, task_running: bool) -> Dict[str, Any]:
         state, text, hint = ('standby', '待机不连', f'待机不连：当前{not_live}（不算真实开播）')
         if note: hint = note
         return {'enabled': enabled, 'connected': False, 'state': state, 'state_text': text, 'hint': hint, 'global': global_on, 'has_optins': has_optins}
-    if not enabled: state, text, hint = ('off', '关', '高频弹幕推梗开关在「常用设置 → 推梗」里。')
-    elif not global_on: state, text, hint = ('off', '关', '推梗总开关已关，高频弹幕路线也不连。')
+    if not enabled: state, text, hint = ('off', '关', '高频弹幕推送已关，热度统计可在弹幕设置中独立开启。')
+    elif not global_on: state, text, hint = ('off', '关', '推梗总开关已关，不影响独立热度统计。')
     elif connected: state, text, hint = ('connected', '已连弹幕', '重复出现、多人刷的短句会以「高频弹幕」推一条。')
     elif not task_running: state, text, hint = ('standby', '待机不连', '开播后自动启动；轮播和未开播不连。')
     else: state, text, hint = ('standby', '待机不连', '只在斗鱼真实开播时连；轮播和未开播不连。')
     if note and state != 'off': hint = note
+    if enabled and global_on and not has_optins:
+        hint = "没有已订阅推梗的均衡或高频群，热度统计独立运行。"
     return {'enabled': enabled, 'connected': connected, 'state': state, 'state_text': text, 'hint': hint, 'global': global_on, 'has_optins': has_optins}
 _PLATFORM_LABEL = {'douyu': '斗鱼', 'douyin': '抖音'}
 def _platform_state(snap: Any) -> Dict[str, Any]:
@@ -265,13 +284,54 @@ def _room_payload(plugin: Any) -> Dict[str, Any]:
 def _short_team(name: Any) -> str:
     n = str(name or '').strip()
     return re.sub('^team\\s+', '', n, flags=re.I) or n
+def _dashboard_badge(plugin, name):
+    """Only read locally cached or bundled badges. Never fetch on status polls."""
+    try:
+        if __package__:
+            from .team_logos import builtin_team_badge, team_key
+        else:
+            from team_logos import builtin_team_badge, team_key
+        cache = getattr(plugin, '_logos', None)
+        path = cache._team_path(team_key(name)) if cache else None
+        if not path or not path.is_file():
+            path = builtin_team_badge(name)
+        if path and path.stat().st_size <= 100_000:
+            data = path.read_bytes()
+            if data.startswith(b'\x89PNG\r\n\x1a\n'):
+                return base64.b64encode(data).decode('ascii')
+    except (OSError, AttributeError, ValueError):
+        pass
+    return ''
+
+def _dashboard_match(plugin, bound):
+    raw = getattr(bound, 'raw', None) or {}
+    current = str(getattr(bound, 'current_map', '') or '')
+    items = []
+    for mp in (getattr(bound, 'maps', None) or [])[:5]:
+        if isinstance(mp, dict) and mp.get('name'):
+            items.append({k:mp.get(k) for k in ('name','state','s1','s2')})
+    data = dict(badges=[_dashboard_badge(plugin, t) for t in (bound.team1, bound.team2)],
+                map_rows=items, current=current)
+    if getattr(bound, 'source', '') != 'dual' or not getattr(plugin, '_player_stats_enabled', lambda:False)():
+        return data
+    if bound.status == 'completed':
+        table = raw.get('totals')
+    elif bound.status == 'live':
+        table = (raw.get('players') or {}).get(current.lower())
+    else:
+        table = None
+    if table and all(len(table.get(team, [])) == 5 for team in ('team1','team2')):
+        data['players'] = [[{k:row.get(k) for k in ('nick','k','a','d','adr','rating')}
+                            for row in table[team]] for team in ('team1','team2')]
+    return data
+
 def _watching_payload(plugin: Any) -> Dict[str, Any]:
     try:
         pin = plugin._get_active_override()
     except Exception: pin = getattr(plugin, '_tonight_override', None)
     score = getattr(plugin, '_score', None); bound = getattr(score, 'bound', None); monitor = getattr(plugin, '_monitor', None)
     ext_id = str(getattr(monitor, 'external_match_id', '') or (pin or {}).get('external_match_id') or '')
-    if bound is not None and callable(getattr(plugin, '_panda_output_allowed', None)) and not plugin._panda_output_allowed(bound): bound = None
+    if bound is not None and callable(getattr(plugin, '_score_output_allowed', None)) and not plugin._score_output_allowed(bound): bound = None
     if bound is not None and ext_id and (str(getattr(bound, 'match_id', '')) != ext_id): bound = None
     if pin and str(pin.get('kind') or '') == 'no_match':
         return {'active': False, 'no_match': True, 'mode': 'no_match', 'match_id': 'no_match', 'title': '今日没在看比赛'}
@@ -282,7 +342,10 @@ def _watching_payload(plugin: Any) -> Dict[str, Any]:
         out['status'] = 'upcoming'; out['status_text'] = '未开赛'; out['score'] = ''; out['start_text'] = '还没开打'
     if bound is not None:
         t1, t2 = (_short_team(bound.team1), _short_team(bound.team2))
-        if t1 and t2: out['title'] = f'{t1} vs {t2}'
+        if t1 and t2:
+            out['title'] = f'{t1} vs {t2}'
+            out['teams'] = [t1, t2]
+            out.update(_dashboard_match(plugin, bound))
         status = str(bound.status or ''); out['status'] = status
         out['status_text'] = {'live': '进行中', 'completed': '已结束', 'upcoming': '未开赛'}.get(status, '')
         scored = bound.team1_score is not None and bound.team2_score is not None
@@ -293,7 +356,7 @@ def _watching_payload(plugin: Any) -> Dict[str, Any]:
         if status == 'live' and bound.current_map and bound.map_label():
             half = f'・{bound.current_half}' if getattr(bound, 'current_half', '') else ''
             out['map_text'] = f'{bound.current_map} {bound.map_label()}{half}'
-        if getattr(bound, 'source', '') == 'pandascore': out['source_attribution'] = 'Source: PandaScore'
+        if getattr(bound,'source','') == 'dual': out['source_attribution'] = bound.raw.get('origin','5EPlay + 完美电竞')
         if bound.best_of: out['bo'] = f'BO{bound.best_of}'
         try:
             out['event'] = cn_event_label(bound.event or '') or str(bound.event or '')
@@ -304,13 +367,16 @@ def _push_payload(plugin: Any, monitor_active: bool, stopped_reason: str, groups
     try:
         meme_on = bool(plugin._meme_push_enabled_global())
     except Exception: meme_on = True
-    n_meme = sum((1 for g in groups if g['meme_push'])); n_cards = sum((1 for g in groups if g['cards'] and g['cards_active']))
+    n_meme = sum((1 for g in groups if g['meme_push'])); n_cards = sum((1 for g in groups if g.get('result_effective', 'off') != 'off'))
     if monitor_active:
-        text, state = ('推送中', 'running'); bits = []; bits.append(f'{n_meme} 个群收推梗' if meme_on else '推梗总开关已关'); bits.append(f'{n_cards} 个群收图卡')
+        text, state = ('推送中', 'running'); bits = []; bits.append(f'{n_meme} 个群收推梗' if meme_on else '推梗总开关已关'); bits.append(f'{n_cards} 个群订阅战报')
         hint = '，'.join(bits)
     else:
         text, state = ('待命', 'idle')
         hint = {'offline': '下播后已停，下次开播自动恢复', 'bo_end': '这场打完了，下一场开始后自动恢复', 'match_end': '这场打完了，下一场开始后自动恢复', 'manual': '已手动停止，换场后恢复', 'clear': '已手动停止，换场后恢复'}.get(stopped_reason, '开播并预测到比赛后自动开始')
+    diag = delivery.score_state(plugin)
+    if diag["state"] != "ready":
+        text, state, hint = ("待命", "idle", diag["text"])
     return {'state': state, 'text': text, 'hint': hint, 'meme_global': meme_on}
 def _detect_preset(plugin: Any) -> str:
     try:
@@ -325,19 +391,23 @@ def build_status_payload(plugin: Any) -> Dict[str, Any]:
     stopped_reason = str(getattr(monitor, 'stopped_reason', '') or ''); live_task = getattr(plugin, '_live_task', None)
     meme_task = getattr(plugin, '_meme_task', None); hl_task = getattr(plugin, '_highlight_task', None); score_task = getattr(plugin, '_score_task', None)
     daily_top_task = getattr(plugin, '_daily_top_task', None); hl_running = bool(hl_task and (not hl_task.done())); groups = build_group_table(plugin)
-    return {'version': PLUGIN_VERSION, 'plugin': PLUGIN_NAME, 'sendable_actions': [{'action': k, 'label': v} for k, v in SENDABLE_ACTIONS], 'monitor_active': active, 'room': _room_payload(plugin), 'watching': _watching_payload(plugin), 'push': _push_payload(plugin, active, stopped_reason, groups), 'highlight': _highlight_payload(plugin, hl_running), 'danmaku': _danmaku_payload(plugin, hl_running), 'groups': groups, 'pollers': {'live': bool(live_task and (not live_task.done())), 'meme': bool(meme_task and (not meme_task.done())), 'highlight': hl_running, 'danmaku': hl_running, 'score': bool(score_task and (not score_task.done())), 'daily_top': bool(daily_top_task and (not daily_top_task.done()))}, 'telemetry': plugin._telemetry.snapshot() if hasattr(plugin, '_telemetry') else {}, 'danmaku_radar': plugin._danmaku_velocity_snapshot() if hasattr(plugin, '_danmaku_velocity_snapshot') else {}, 'predictions': plugin._predictions.overview_snapshot() if hasattr(plugin, '_predictions') else {}, 'team_watch': plugin._team_watch.all_groups() if hasattr(plugin, '_team_watch') else {}, 'active_preset': _detect_preset(plugin), 'quiet_groups': plugin._quiet_mode.active_map() if hasattr(plugin, '_quiet_mode') else {}, 'group_modes': dict(getattr(plugin, '_group_modes', {}) or {}), 'quick_lock_options': plugin._quick_lock_options() if hasattr(plugin, '_quick_lock_options') else [], 'card_cache': plugin._card_cache.stats() if hasattr(plugin, '_card_cache') else {}}
+    return {'score_delivery': delivery.score_state(plugin), 'version': PLUGIN_VERSION, 'plugin': PLUGIN_NAME, 'sendable_actions': [{'action': k, 'label': v} for k, v in SENDABLE_ACTIONS], 'monitor_active': active, 'room': _room_payload(plugin), 'watching': _watching_payload(plugin), 'push': _push_payload(plugin, active, stopped_reason, groups), 'highlight': _highlight_payload(plugin, hl_running), 'danmaku': _danmaku_payload(plugin, hl_running), 'groups': groups, 'pollers': {'live': bool(live_task and (not live_task.done())), 'meme': bool(meme_task and (not meme_task.done())), 'highlight': hl_running, 'danmaku': hl_running, 'score': bool(score_task and (not score_task.done())), 'daily_top': bool(daily_top_task and (not daily_top_task.done()))}, 'telemetry': plugin._telemetry.snapshot() if hasattr(plugin, '_telemetry') else {}, 'danmaku_radar': plugin._danmaku_velocity_snapshot() if hasattr(plugin, '_danmaku_velocity_snapshot') else {}, 'predictions': plugin._predictions.overview_snapshot() if hasattr(plugin, '_predictions') else {}, 'team_watch': plugin._team_watch.all_groups() if hasattr(plugin, '_team_watch') else {}, 'active_preset': _detect_preset(plugin), 'quiet_groups': plugin._quiet_mode.active_map() if hasattr(plugin, '_quiet_mode') else {}, 'group_modes': dict(getattr(plugin, '_group_modes', {}) or {}), 'quick_lock_options': plugin._quick_lock_options() if hasattr(plugin, '_quick_lock_options') else [], 'card_cache': plugin._card_cache.stats() if hasattr(plugin, '_card_cache') else {}}
 def build_config_payload(plugin: Any) -> Dict[str, Any]:
     cfg = getattr(plugin, 'config', {}) or {}; out: Dict[str, Any] = {}
     for key, (type_name, default) in EDITABLE_CONFIG.items():
         raw = cfg.get(key, default) if hasattr(cfg, 'get') else default
-        if key == 'pandascore_api_key':
-            out['pandascore_api_key_configured'] = bool(raw)
-            continue
+        if key == 'global_push_mode': raw = _detect_preset(plugin)
         try:
-            out[key] = ('none' if key == 'external_score_provider' and raw not in ('auto', 'liquipedia', 'pandascore', 'none') else _coerce(type_name, raw, default))
+            if key == 'live_platforms':
+                raw = normalized_platforms(raw)
+            if key == 'daily_top_time':
+                raw = normalize_daily_top_time(raw)
+            if key == 'external_score_provider' and raw not in ('auto', 'none'):
+                raw = 'auto'
+            out[key] = _coerce(type_name, raw, default)
         except ValueError: out[key] = default
     provider = getattr(getattr(plugin, '_score', None), 'provider', None)
-    return {'config': out, 'editable_keys': list(EDITABLE_CONFIG.keys()),
+    return {'config': out, 'panel': PANEL, 'editable_keys': list(EDITABLE_CONFIG.keys()),
             'score_capabilities': sorted(getattr(provider, 'capabilities', ())),
             'score_available': bool(provider and callable(getattr(provider, 'ready', None)) and provider.ready()[0])}
 def apply_config_payload(plugin: Any, payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -346,33 +416,33 @@ def apply_config_payload(plugin: Any, payload: Dict[str, Any]) -> Dict[str, Any]
     if not isinstance(incoming, dict): raise ValueError('config must be object')
     cfg = getattr(plugin, 'config', None)
     if cfg is None: raise RuntimeError('plugin config unavailable')
-    pending: Dict[str, Any] = {}; clear_key = _parse_bool(incoming.get('clear_pandascore_api_key', False))
+    pending = {}
     for key, (type_name, default) in EDITABLE_CONFIG.items():
-        if key not in incoming and (not (key == 'pandascore_api_key' and clear_key)): continue
-        if key == 'pandascore_api_key':
-            replacement = incoming.get(key, '')
-            if not isinstance(replacement, str): raise ValueError('API Key 必须为文本')
-            replacement = replacement.strip()
-            if clear_key and replacement: raise ValueError('不能同时替换和清除 API Key')
-            if not replacement and (not clear_key): continue
-            new_val = replacement
-        else: new_val = _coerce(type_name, incoming[key], default)
-        if key == 'daily_top_time': new_val = normalize_daily_top_time(new_val)
-        if key == 'external_score_provider' and new_val not in ('auto', 'liquipedia', 'pandascore', 'none'):
-            raise ValueError('请选择有效的赛事来源')
+        if key not in incoming: continue
+        new_val = checked_value(key, incoming[key], _parse_bool)
         old = cfg.get(key, default) if hasattr(cfg, 'get') else default
         try:
             same = _coerce(type_name, old, default) == new_val
         except ValueError: same = False
         if not same: pending[key] = new_val
     changed = list(pending)
+    missing = object()
+    previous = {k: cfg.get(k, missing) for k in changed}
     try:
         for key, new_val in pending.items():
             try:
                 cfg[key] = new_val
             except (TypeError, AttributeError): setattr(cfg, key, new_val)
         if changed and hasattr(cfg, 'save_config'): cfg.save_config()
-    except Exception: raise RuntimeError('配置保存失败') from None
+    except Exception:
+        for k, value in previous.items():
+            if value is missing:
+                cfg.pop(k, None)
+            else:
+                cfg[k] = value
+        raise RuntimeError('配置保存失败，本次修改未应用') from None
+    if 'prediction_enabled' in changed and not pending['prediction_enabled'] and hasattr(plugin, '_stop_predictions'):
+        plugin._stop_predictions()
     try:
         if hasattr(plugin, '_sync_meme_gate_from_config'): plugin._sync_meme_gate_from_config()
     except Exception: pass
@@ -691,10 +761,12 @@ def register_dashboard(plugin: Any) -> bool:
         if not isinstance(payload, dict): return error_response('body must be object', status_code=400)
         gid = str(payload.get('group_id') or '').strip(); mode = str(payload.get('mode') or '').strip()
         if not is_allowed_group_id(gid): return error_response('请输入有效的 QQ 群号', status_code=400)
+        if gid not in {g["group_id"] for g in build_group_table(plugin)}:
+            return error_response("请先添加订阅群", status_code=400)
+        if mode not in ("inherit", "low", "balanced", "high"):
+            return error_response("无效的推送模式", status_code=400)
         try:
-            resolve = getattr(plugin, '_resolve_umo_for_gid', None); umo = resolve(gid, '') if callable(resolve) else default_umo_for_group(gid, getattr(plugin, 'context', None))
-            if not is_allowed_umo(umo): umo = default_umo_for_group(gid, getattr(plugin, 'context', None))
-            shim = GroupEventShim(gid, umo); msg = plugin._cmd_preset_group(shim, mode)
+            msg = plugin._set_group_mode(gid, mode)
             return json_response({'ok': True, 'message': msg, 'status': build_status_payload(plugin)})
         except Exception as exc: return error_response(f'group mode update failed: {exc}', status_code=500)
     routes = [(f'/{PLUGIN_NAME}/dashboard/status', dashboard_status, ['GET'], 'sb6657 dashboard status'), (f'/{PLUGIN_NAME}/dashboard/telemetry', dashboard_telemetry, ['GET'], 'sb6657 dashboard telemetry & radar'), (f'/{PLUGIN_NAME}/dashboard/groups/batch', dashboard_groups_batch, ['POST'], 'sb6657 batch update group switches'), (f'/{PLUGIN_NAME}/dashboard/doctor', dashboard_doctor, ['GET'], 'sb6657 self-diagnostic doctor'), (f'/{PLUGIN_NAME}/dashboard/preset', dashboard_preset, ['POST'], 'sb6657 apply scene preset'), (f'/{PLUGIN_NAME}/dashboard/aliases', dashboard_aliases_get, ['GET'], 'sb6657 get custom team aliases'), (f'/{PLUGIN_NAME}/dashboard/aliases', dashboard_aliases_post, ['POST'], 'sb6657 update custom team aliases'), (f'/{PLUGIN_NAME}/dashboard/groups/quiet', dashboard_group_quiet, ['POST'], 'sb6657 group quiet mode toggle'), (f'/{PLUGIN_NAME}/dashboard/groups/mode', dashboard_group_mode, ['POST'], 'sb6657 per-group frequency mode'), (f'/{PLUGIN_NAME}/dashboard/config', dashboard_config_get, ['GET'], 'sb6657 dashboard config get'), (f'/{PLUGIN_NAME}/dashboard/config/save', dashboard_config_save, ['POST'], 'sb6657 dashboard config save'), (f'/{PLUGIN_NAME}/dashboard/monitor', dashboard_monitor, ['POST'], 'sb6657 dashboard monitor'), (f'/{PLUGIN_NAME}/dashboard/help', dashboard_help, ['GET'], 'sb6657 dashboard help'), (f'/{PLUGIN_NAME}/dashboard/daily_top/groups', dashboard_daily_top_groups_save, ['POST'], 'sb6657 daily top groups save'), (f'/{PLUGIN_NAME}/dashboard/daily_top/preview', dashboard_daily_top_preview, ['GET'], 'sb6657 daily top preview image'), (f'/{PLUGIN_NAME}/dashboard/groups', dashboard_groups_save, ['POST'], 'sb6657 opt-in groups save'), (f'/{PLUGIN_NAME}/dashboard/groups/update', dashboard_group_update, ['POST'], 'sb6657 group table single switch'), (f'/{PLUGIN_NAME}/dashboard/cards/preview', dashboard_card_preview, ['POST'], 'sb6657 card preview (panel only)'), (f'/{PLUGIN_NAME}/dashboard/action', dashboard_action, ['POST'], 'sb6657 dashboard debug action')]

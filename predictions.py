@@ -236,7 +236,7 @@ class MatchPredictionStore:
     def format_leaderboard(self, group_id: str) -> str:
         lb = self.leaderboard(group_id, limit=5)
         if not lb["prophets"] and not lb["jinxes"]:
-            return "本群还没有已结算的竞猜记录。高频模式下开赛会自动发竞猜消息，直接回复 1 / 2 或队名即可参与。"
+            return "本群还没有已结算的竞猜记录。开启竞猜后开赛会自动发竞猜消息，直接回复 1 / 2 或队名即可参与。"
         lines = ["本群竞猜榜"]
         if lb["prophets"]:
             lines.append("命中榜 Top 5：")

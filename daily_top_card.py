@@ -76,13 +76,16 @@ def current_cjk_font_path() -> str:
             or os.environ.get("SB6657_CJK_FONT", "").strip())
 
 
-def render_with_cjk_font(font_path, renderer, *args, **kwargs):
+MATCH_PALETTE=ContextVar("sb6657_match_palette",default="cobalt")
+def render_with_cjk_font(font_path, renderer, *args, match_palette="cobalt", **kwargs):
     """Scope a font override to a single render; concurrent plugin renders do not share state."""
+    colour_token=MATCH_PALETTE.set(match_palette)
     token = _CJK_FONT_PATH.set(str(font_path or "").strip())
     try:
         return renderer(*args, **kwargs)
     finally:
         _CJK_FONT_PATH.reset(token)
+        MATCH_PALETTE.reset(colour_token)
 
 
 def _font_files(root: Path, *, known_names: bool) -> List[str]:
@@ -692,180 +695,9 @@ def render_daily_top_card(
         raise ValueError("今日高位卡片没有可绘制的条目")
 
     dark = str(theme or "dark").strip().lower() != "light"
-
-    sizes = (34, 24, 22, 17)
-    fonts = resolve_cjk_fonts(sizes, prefer_bold_for=(34, 24))
-    font_title = fonts[34]
-    font_rank = fonts[24]
-    font_body = fonts[22]
-    font_meta = fonts[17]
-    emoji_font = load_emoji_font()
-    emoji_px = max(20, _text_height(font_body, "高A"))
-
-    if dark:
-        body_bg = (11, 13, 17)
-        surface = (20, 23, 31)
-        row_alt = (24, 28, 38)
-        border = (42, 47, 61)
-        text = (244, 245, 247)
-        muted = (142, 149, 165)
-        accent_top = (229, 169, 59)
-        bar_bg = (32, 36, 48)
-        bar_fill = (229, 169, 59)
-        ring_col = (62, 68, 86)
-        rank_badges = {
-            1: ((229, 169, 59), (18, 20, 24)),
-            2: ((160, 168, 184), (18, 20, 24)),
-            3: ((184, 128, 86), (18, 20, 24)),
-        }
-        rank_default = ((32, 36, 48), (156, 163, 178))
-    else:
-        body_bg = (244, 245, 247)
-        surface = (255, 255, 255)
-        row_alt = (248, 249, 251)
-        border = (226, 229, 236)
-        text = (24, 27, 34)
-        muted = (104, 112, 130)
-        accent_top = (212, 148, 36)
-        bar_bg = (238, 240, 245)
-        bar_fill = (212, 148, 36)
-        ring_col = (216, 221, 230)
-        rank_badges = {
-            1: ((229, 169, 59), (24, 20, 12)),
-            2: ((168, 176, 190), (24, 27, 34)),
-            3: ((190, 138, 98), (255, 255, 255)),
-        }
-        rank_default = ((240, 242, 245), (104, 112, 130))
-
-    logo_raw = load_plugin_logo(logo_path)
-    logo = _frame_circular_logo(logo_raw, size=56, ring_color=ring_col) if logo_raw is not None else None
-
-    margin = 24
-    radius = 12
-    pad_x = 28
-    header_h = 100
-    row_pad_y = 18
-    rank_col = 52
-    meta_gap = 18
-
-    labels = [format_copy_label(item.copy_count) for item in rows]
-    nums = [_parse_numeric_count(item.copy_count) for item in rows]
-    max_num = max(nums) if nums else 0.0
-
-    meta_w = 0.0
-    for lab in labels:
-        if lab:
-            meta_w = max(meta_w, _text_width(font_meta, lab))
-    if meta_w > 0:
-        meta_w = max(meta_w, 86.0)
-    text_max = CARD_WIDTH - margin * 2 - pad_x * 2 - rank_col - (meta_w + meta_gap if meta_w else 0)
-
-    wrapped: List[Tuple[DailyTopItem, List[str], str, float]] = []
-    row_heights: List[int] = []
-    line_h = max(32, _text_height(font_body, "高A") + 9)
-    for item, label, num in zip(rows, labels, nums):
-        lines = wrap_cjk(item.text, font_body, max(80, text_max), emoji_font=emoji_font, emoji_px=emoji_px)
-        if len(lines) > 8:
-            lines = lines[:8]
-            lines[-1] = lines[-1].rstrip() + "…"
-        h = row_pad_y * 2 + line_h * len(lines)
-        h = max(h, row_pad_y * 2 + 38)
-        wrapped.append((item, lines, label, num))
-        row_heights.append(int(h))
-
-    inner_w = CARD_WIDTH - margin * 2
-    footer_h = 40
-    inner_h = header_h + sum(row_heights) + footer_h
-    height = margin * 2 + inner_h
-    height = max(height, 420)
-
-    im = Image.new("RGB", (CARD_WIDTH, height), body_bg)
-    overlay = Image.new("RGBA", (CARD_WIDTH, height), (0, 0, 0, 0))
-    dr_o = ImageDraw.Draw(overlay)
-    card_box = [margin, margin, CARD_WIDTH - margin - 1, height - margin - 1]
-    shadow_box = [card_box[0] + 2, card_box[1] + 5, card_box[2] + 2, card_box[3] + 5]
-    try:
-        dr_o.rounded_rectangle(shadow_box, radius=radius, fill=(0, 0, 0, 80 if dark else 24))
-        shadow = overlay.filter(ImageFilter.GaussianBlur(radius=6))
-        im = Image.alpha_composite(im.convert("RGBA"), shadow).convert("RGB")
-        overlay = Image.new("RGBA", (CARD_WIDTH, height), (0, 0, 0, 0))
-        dr_o = ImageDraw.Draw(overlay)
-        dr_o.rounded_rectangle(card_box, radius=radius, fill=surface + (255,), outline=border + (255,), width=1)
-        im = Image.alpha_composite(im.convert("RGBA"), overlay).convert("RGB")
-
-    except Exception:
-        dr = ImageDraw.Draw(im)
-        dr.rounded_rectangle(card_box, radius=radius, fill=surface, outline=border, width=1)
-
-    dr = ImageDraw.Draw(im)
-    x0 = margin
-    y0 = margin
-
-    title_x = x0 + pad_x
-    title_y = y0 + 22
-    dr.ellipse([title_x, title_y + 13, title_x + 10, title_y + 23], fill=accent_top)
-    dr.text((title_x + 20, title_y), title, fill=text, font=font_title)
-    date_label = format_shanghai_date(when)
-    subtitle = f"{date_label}  ·  近 24 小时最热"
-    sub_y = title_y + _text_height(font_title, title) + 8
-    dr.text((title_x + 20, sub_y), subtitle, fill=muted, font=font_meta)
-
-    if logo is not None:
-        lx = x0 + inner_w - pad_x - logo.size[0]
-        ly = y0 + max(14, (header_h - logo.size[1]) // 2)
-        im = im.convert("RGBA")
-        im.alpha_composite(logo, (int(lx), int(ly)))
-        im = im.convert("RGB")
-        dr = ImageDraw.Draw(im)
-
-    div_y = y0 + header_h - 1
-    dr.line([(x0 + 1, div_y), (x0 + inner_w - 2, div_y)], fill=border, width=1)
-
-    y = y0 + header_h
-    for i, ((item, lines, label, num), row_h) in enumerate(zip(wrapped, row_heights)):
-        if i % 2 == 1:
-            dr.rectangle([x0 + 1, y, x0 + inner_w - 2, y + row_h - 1], fill=row_alt)
-        if i > 0:
-            dr.line([(x0 + pad_x, y), (x0 + inner_w - pad_x, y)], fill=border, width=1)
-
-        # Rank medal pill
-        badge_bg, badge_fg = rank_badges.get(item.rank, rank_default)
-        badge_sz = 34
-        bx = x0 + pad_x
-        by = y + row_pad_y + max(0, (_text_height(font_body, "高") - badge_sz) // 2)
-        dr.rounded_rectangle([bx, by, bx + badge_sz, by + badge_sz], radius=9, fill=badge_bg)
-        rank_s = str(item.rank)
-        dr.text((bx + badge_sz / 2, by + badge_sz / 2), rank_s, fill=badge_fg, font=font_rank, anchor="mm")
-
-        tx = x0 + pad_x + rank_col
-        ty = y + row_pad_y
-        for line in lines:
-            draw_text_mixed(im, dr, (tx, ty), line, font_body, text, emoji_font, emoji_px)
-            ty += line_h
-
-        if label:
-            lw = _text_width(font_meta, label)
-            lh = _text_height(font_meta, label)
-            meta_x = x0 + inner_w - pad_x - lw
-            first_line_h = _text_height(font_body, lines[0] if lines else '高')
-            meta_y = y + row_pad_y + max(0, (first_line_h - lh) / 2)
-            dr.text((meta_x, meta_y), label, fill=muted, font=font_meta)
-
-        y += row_h
-
-    # Clean footer branding
-    foot_y = y0 + header_h + sum(row_heights)
-    dr.line([(x0 + 1, foot_y), (x0 + inner_w - 2, foot_y)], fill=border, width=1)
-    foot_txt = "sb6657 烂梗库  ·  每日高位 Top 5"
-    fw = _text_width(font_meta, foot_txt)
-    fh = _text_height(font_meta, foot_txt)
-    dr.text((x0 + (inner_w - fw) / 2, foot_y + (footer_h - fh) / 2 - 1), foot_txt, fill=muted, font=font_meta)
-
-    out_path = Path(out_path)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    im.save(out_path, "PNG", optimize=True)
-    return out_path
-
+    if __package__:from .sports import editorial
+    else:from sports import editorial
+    return editorial(locals())
 
 def render_cache_context() -> tuple:
     """Include effective font/assets and the automatic daily-card date in keys."""
@@ -873,7 +705,7 @@ def render_cache_context() -> tuple:
     assets = [*cjk_font_candidates(), *EMOJI_FONT_CANDIDATES,
               str(DEFAULT_LOGO_PATH), str(root / "fonts" / "BarlowCondensed-Bold.ttf"),
               str(root / "fonts" / "BarlowCondensed-SemiBold.ttf")]
-    return (current_cjk_font_path(), format_shanghai_date(),
+    return (MATCH_PALETTE.get(), current_cjk_font_path(), format_shanghai_date(),
             tuple(file_stamp(path) for path in dict.fromkeys(assets)))
 
 

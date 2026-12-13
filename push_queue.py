@@ -8,6 +8,7 @@ PRIO_CARD, PRIO_HIGHLIGHT, PRIO_MEME = 0, 1, 2
 @dataclass
 class PushItem:
     kind: str; prio: int; text: str = ""; chain: Any = None; expire_at: float = 0.0; seq: int = 0
+    match_id: str = ""
     @property
     def mergeable(self) -> bool:
         return self.chain is None and self.prio > PRIO_CARD and bool(self.text)
@@ -15,6 +16,7 @@ Sender = Callable[[str, PushItem], Awaitable[bool]]
 @dataclass
 class _Group:
     window: Deque[float] = field(default_factory=deque); queue: List[PushItem] = field(default_factory=list); last_send: float = 0.0; inflight: int = 0
+    active_watch: str = ""
     task: Optional["asyncio.Task"] = None
 class PushQueue:
     def __init__(
@@ -50,9 +52,14 @@ class PushQueue:
         if prio > PRIO_CARD and (g.last_send or g.inflight):
             ref = now if g.inflight else g.last_send; wait = max(wait, ref + self.min_gap_sec - now)
         return max(0.0, wait)
-    async def submit(self, umo: str, kind: str, *, prio: int, text: str = "", chain: Any = None) -> str:
+    def has_watch(self, umo: str, mid: str) -> bool:
+        g = self._groups.get(umo)
+        return bool(g and (g.active_watch == mid or any(
+            i.kind == "golive" and i.match_id == mid and i.expire_at > self._clock() for i in g.queue)))
+
+    async def submit(self, umo: str, kind: str, *, prio: int, text: str = "", chain: Any = None, match_id: str = "") -> str:
         now = self._clock(); g = self._g(umo); self._seq += 1; ttl = self.card_ttl_sec if prio == PRIO_CARD else self.text_ttl_sec
-        item = PushItem(kind=kind, prio=prio, text=text, chain=chain, expire_at=now + ttl, seq=self._seq)
+        item = PushItem(kind=kind, prio=prio, text=text, chain=chain, expire_at=now + ttl, seq=self._seq, match_id=match_id)
         # _deliver reserves before its first await on this event loop.
         if not g.queue and self._wait_for(g, prio, now) <= 0:
             return "sent" if await self._deliver(umo, g, item) else "failed"
@@ -96,12 +103,14 @@ class PushQueue:
     async def _deliver(self, umo: str, g: _Group, item: PushItem) -> bool:
         g.inflight += 1; now = self._clock(); ok = False
         try:
+            if item.kind == "golive": g.active_watch = item.match_id
             ok = bool(await self._send(umo, item))
         except asyncio.CancelledError:
             raise
         except Exception:
             ok = False
         finally:
+            if item.kind == "golive": g.active_watch = ""
             g.inflight -= 1
             if ok:
                 g.window.append(now); g.last_send = now

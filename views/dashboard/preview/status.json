@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "plugin": "astrbot_plugin_sb6657",
   "monitor_active": false,
   "room": {
@@ -22,22 +22,22 @@
   "push": {
     "state": "idle",
     "text": "待命",
-    "hint": "离线演示数据",
+    "hint": "",
     "meme_global": true
   },
   "highlight": {
     "enabled": true,
     "connected": false,
     "state": "standby",
-    "state_text": "示例状态",
-    "hint": "离线演示"
+    "state_text": "待命",
+    "hint": ""
   },
   "danmaku": {
     "enabled": true,
     "connected": false,
     "state": "standby",
-    "state_text": "示例状态",
-    "hint": "离线演示",
+    "state_text": "待命",
+    "hint": "",
     "global": true,
     "has_optins": false
   },
@@ -58,7 +58,9 @@
     "unique_senders_per_min": 0,
     "hype_level": "低",
     "hype_code": "calm",
-    "top_phrases": []
+    "top_phrases": [],
+    "state": "offline",
+    "connected": false
   },
   "predictions": {
     "recent_matches": [],
@@ -67,5 +69,9 @@
   "team_watch": {},
   "active_preset": "balanced",
   "quiet_groups": {},
-  "group_modes": {}
+  "group_modes": {},
+  "score_delivery": {
+    "state": "waiting",
+    "text": "自动仅选 S / S+，其他比赛可用 6657 换 队名"
+  }
 }

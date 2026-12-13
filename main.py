@@ -19,22 +19,22 @@ from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 try:
     from .compat import SCHEMA_VERSION, import_astrbot_core, resolve_plugin_data_dir, safe_save_config, stamp_schema
 except ImportError:
-    from compat import SCHEMA_VERSION, import_astrbot_core, resolve_plugin_data_dir, safe_save_config, stamp_schema
+    from compat import import_astrbot_core, resolve_plugin_data_dir
 AstrBotConfig, logger, Context, EventMessageType, Star, register, filter = import_astrbot_core()
 try:
     from .isolation import TEST_GROUP_ID, TEST_UMO, default_umo_for_group, is_allowed_group_id, is_allowed_umo, normalize_test_umo
-except ImportError: from isolation import TEST_GROUP_ID, TEST_UMO, default_umo_for_group, is_allowed_group_id, is_allowed_umo, normalize_test_umo
+except ImportError: from isolation import default_umo_for_group, is_allowed_group_id, is_allowed_umo, normalize_test_umo
 try:
     from .douyu_live import LiveEdgeDetector, RoomSnapshot, fetch_room_status, format_status_text
     from .douyin_live import DOUYIN_SEC_UID_DEFAULT, DOUYIN_WEB_RID_DEFAULT, fetch_douyin_room_status
     from .live_status import PLATFORM_DOUYIN, PLATFORM_DOUYU, CombinedSnapshot, format_combined_status_text, format_short_status, parse_live_platforms, render_combined_message
 except ImportError:
-    from douyu_live import LiveEdgeDetector, RoomSnapshot, fetch_room_status, format_status_text
-    from douyin_live import DOUYIN_SEC_UID_DEFAULT, DOUYIN_WEB_RID_DEFAULT, fetch_douyin_room_status
-    from live_status import PLATFORM_DOUYIN, PLATFORM_DOUYU, CombinedSnapshot, format_combined_status_text, format_short_status, parse_live_platforms, render_combined_message
+    from douyu_live import LiveEdgeDetector, RoomSnapshot, fetch_room_status
+    from douyin_live import DOUYIN_WEB_RID_DEFAULT, fetch_douyin_room_status
+    from live_status import PLATFORM_DOUYIN, PLATFORM_DOUYU, CombinedSnapshot, format_short_status, parse_live_platforms, render_combined_message
 try:
     from .onair import build_list_text, filter_live_candidates, format_match_brief, is_short_onair_utterance, parse_onair_nl, resolve_confirm_token
-except ImportError: from onair import build_list_text, filter_live_candidates, format_match_brief, is_short_onair_utterance, parse_onair_nl, resolve_confirm_token
+except ImportError: from onair import is_short_onair_utterance, parse_onair_nl, resolve_confirm_token
 try:
     from .meme_push import MemeItem, PushGate, SeenIdRing, normalize_meme_record, pick_new_memes, render_meme_push_message
 except ImportError: from meme_push import MemeItem, PushGate, SeenIdRing, normalize_meme_record, pick_new_memes, render_meme_push_message
@@ -50,7 +50,9 @@ try:
     from .team_watch import TeamWatchStore
     from .meme_card import render_meme_card
     from .doctor import format_doctor_text, run_doctor
-    from .presets import PRESETS, detect_active_preset, list_presets, preset_config_patch, resolve_preset_id
+    from .result_preferences import accepts_result, load_overrides, resolve_frequency
+    from . import delivery
+    from .presets import MODE_NAMES, INHERIT_ALIASES, PRESETS, detect_active_preset, list_presets, preset_config_patch, resolve_preset_id
     from .quiet_mode import QuietModeStore, parse_quiet_minutes
     from .card_cache import CardRenderCache
     from .command_assist import format_suggestion_reply
@@ -61,25 +63,26 @@ except ImportError:
     from team_watch import TeamWatchStore
     from meme_card import render_meme_card
     from doctor import format_doctor_text, run_doctor
-    from presets import PRESETS, detect_active_preset, list_presets, preset_config_patch, resolve_preset_id
+    from result_preferences import accepts_result, load_overrides, resolve_frequency
+    import delivery
+    from presets import MODE_NAMES, INHERIT_ALIASES, PRESETS, detect_active_preset, resolve_preset_id
     from quiet_mode import QuietModeStore, parse_quiet_minutes
     from card_cache import CardRenderCache
     from command_assist import format_suggestion_reply
     from storage_utils import atomic_write_json, safe_read_json
 try:
     from .douyu_highlights import PROBE_NOTES as HIGHLIGHT_PROBE_NOTES, format_highlight_text
-except ImportError: from douyu_highlights import PROBE_NOTES as HIGHLIGHT_PROBE_NOTES, format_highlight_text
+except ImportError: from douyu_highlights import format_highlight_text
 try:
     from .douyu_highlight_danmaku import DEFAULT_BASELINE_GRACE_SEC, HIGHLIGHT_TYPES, STATUS_NOTES as HIGHLIGHT_STATUS_NOTES, HighlightIngest, aiodouyu_available, import_aiodouyu, rss_not_true_live
 except ImportError:
-    from douyu_highlight_danmaku import DEFAULT_BASELINE_GRACE_SEC, HIGHLIGHT_TYPES, STATUS_NOTES as HIGHLIGHT_STATUS_NOTES, HighlightIngest, aiodouyu_available, import_aiodouyu, rss_not_true_live
+    from douyu_highlight_danmaku import DEFAULT_BASELINE_GRACE_SEC, HIGHLIGHT_TYPES, HighlightIngest, aiodouyu_available, import_aiodouyu, rss_not_true_live
 try:
     from .match_card import render_help_card, render_hltv_style_card, render_map_end_card, render_prediction_card, render_recap_card, render_schedule_card, render_welcome_card
     from .event_names import cn_event_label
     from .push_queue import PRIO_CARD, PRIO_HIGHLIGHT, PRIO_MEME, PushItem, PushQueue
     from . import team_aliases
     from .map_events import MapEndTracker, MapEvent, series_from_maps
-    from .player_stats import Bo3Stats
     from .team_logos import LogoCache
     from . import preview_samples
 except ImportError:
@@ -88,17 +91,16 @@ except ImportError:
     from push_queue import PRIO_CARD, PRIO_HIGHLIGHT, PRIO_MEME, PushItem, PushQueue
     import team_aliases
     from map_events import MapEndTracker, MapEvent, series_from_maps
-    from player_stats import Bo3Stats
     from team_logos import LogoCache
     import preview_samples
 try:
     from .external_score import ExternalMatch, ScoreService, find_in_pool, is_series_finished, next_in_schedule, parse_teams_from_text
     from .auto_match import Candidate, evaluate_live, evaluate_upcoming, event_profile_for_text, find_by_text, match_event_profile, rank_live, rank_upcoming, sb_tournament_for, short_team, stage_suffix, vs_text
-    from .event_tiers import EventProfile, FEATURED_MIN_RANK, TIER_RANK, edition_for_text, tier_rank
+    from .event_tiers import UNKNOWN_EVENT, lookup_event, EventProfile, FEATURED_MIN_RANK, TIER_RANK, edition_for_text, tier_rank
 except ImportError:
     from external_score import ExternalMatch, ScoreService, find_in_pool, is_series_finished, next_in_schedule, parse_teams_from_text
-    from auto_match import Candidate, evaluate_live, evaluate_upcoming, event_profile_for_text, find_by_text, match_event_profile, rank_live, rank_upcoming, sb_tournament_for, short_team, stage_suffix, vs_text
-    from event_tiers import EventProfile, FEATURED_MIN_RANK, TIER_RANK, edition_for_text, tier_rank
+    from auto_match import Candidate, evaluate_live, evaluate_upcoming, event_profile_for_text, find_by_text, match_event_profile, rank_live, sb_tournament_for, short_team, vs_text
+    from event_tiers import UNKNOWN_EVENT, lookup_event, EventProfile, FEATURED_MIN_RANK, edition_for_text, tier_rank
 try:
     from .webui import register_dashboard
 except ImportError:
@@ -109,6 +111,10 @@ except ImportError:
 @dataclass
 class ImageReply:
     path: Optional[Path]; text: str
+try:
+    from .scoreboard import render_board
+except ImportError:
+    from scoreboard import render_board
 class ApiBusyError(Exception):
     pass
 class ApiUnavailableError(Exception):
@@ -156,12 +162,23 @@ def sanitize_text(message_segments: Optional[List[Any]]=None, raw_message: Optio
                 if txt: parts.append(txt)
     if not parts and isinstance(raw_message, str): parts.append(CQ_ANY_RE.sub('', raw_message))
     return WS_RE.sub(' ', ''.join(parts)).strip()
-@register('astrbot_plugin_sb6657', 'IOmoyu', '玩机器 6657 CS2 观赛与烂梗助手：S 级大赛赛况/BP/赛程图卡、斗鱼抖音开播提醒、弹幕高光与 sb6657 烂梗库', '1.0.0', 'https://github.com/IOmoyu/astrbot_plugin_sb6657')
+@register('astrbot_plugin_sb6657', 'IOmoyu', '玩机器 6657 CS2 观赛与烂梗助手：S 级大赛赛况/BP/赛程图卡、斗鱼抖音开播提醒、弹幕高光与 sb6657 烂梗库', '1.1.0', 'https://github.com/IOmoyu/astrbot_plugin_sb6657')
 class SB6657BarragePlugin(Star):
     _instance = None
     DEFAULT_TAGS_MAP_JSON = '{"喷玩机器":"00","喷选手":"01","加一":"02","QUQU":"03","木柜子":"05","群魔乱舞":"06","NiKo":"07","ropz":"08","直播间互喷":"09","Donk":"10","伟伟":"11","Zywoo":"12","m0NESY":"13","丰川祥子":"14","device":"15","Twistzz":"16","DOTA":"17","千早爱音":"18","三角初华":"19","Falcons":"20","S1mple":"21","赛事梗":"22","京介":"23","HLTV":"24","Team Spirit":"25","chopper":"26"}'
     def __init__(self, context: Context, config: AstrBotConfig):
         super().__init__(context); SB6657BarragePlugin._instance = self; self.config = config; self._unloaded = False
+        if config.get("global_push_mode") not in MODE_NAMES:
+            config["global_push_mode"] = detect_active_preset(config)
+        self._delivery_log = {}
+        self._last_card_poll = {}
+        self._watch_card_lock = asyncio.Lock()
+        self._douyu_check_lock = asyncio.Lock()
+        self._douyu_cached = None
+        self._heat_state = "checking"
+        self._heat_stream = None
+        self._heat_last = 0.0
+        self._heat_connected = False
         self._terminate_lock = asyncio.Lock(); self._bind_generation = 0; self._bind_tasks: Set[asyncio.Task] = set(); self._cache = TimedCache()
         self._request_lock = asyncio.Lock(); self._last_request_ts = 0.0; self._backoff_until_ts = 0.0; self._fail_count = 0
         self._live_edge = LiveEdgeDetector(); self._last_combined: Optional[CombinedSnapshot] = None; self._douyin_ttwid_cache: Dict[str, str] = {}
@@ -181,9 +198,9 @@ class SB6657BarragePlugin(Star):
         self._highlight_seen = SeenIdRing.load(self._highlight_seen_path); self._highlight_task: Optional[asyncio.Task] = None
         self._highlight_stop = asyncio.Event(); self._highlight_wake = asyncio.Event(); self._highlight_lock = asyncio.Lock()
         self._highlight_last_note = ''; self._highlight_client_up = False; self._danmaku_last_note = ''; self._danmaku_client_up = False
-        self._score = ScoreService(quota_path=self._data_dir / 'pandascore_quota.json'); self._score_task: Optional[asyncio.Task] = None; self._score_stop = asyncio.Event()
+        self._score = ScoreService(data_dir=self._data_dir); self._score_task: Optional[asyncio.Task] = None; self._score_stop = asyncio.Event()
         self._score_lock = asyncio.Lock(); self._score_last_brief = ''; self._configure_score_provider()
-        self._logos = LogoCache(self._data_dir / 'logos', user_agent='sb6657-test/3.1.0'); self._bo3 = Bo3Stats(user_agent='sb6657-test/3.1.0')
+        self._logos = LogoCache(self._data_dir / 'logos', user_agent='sb6657/1.1.0')
         self._score.on_rows = lambda rows: self._logos.index_matches(rows)
         self._map_tracker = MapEndTracker(self._data_dir / 'map_end_state.json'); self._map_push_lock = asyncio.Lock()
         team_aliases.USER_PATH = self._data_dir / 'team_aliases_user.json'; self._push = PushQueue(self._push_send)
@@ -192,6 +209,8 @@ class SB6657BarragePlugin(Star):
         self._telemetry = PluginTelemetry(); self._predictions = MatchPredictionStore(self._data_dir / 'predictions.json')
         self._team_watch = TeamWatchStore(self._data_dir / 'team_watch.json'); self._active_danmaku_tracker: Optional[DanmakuMemeTracker] = None
         self._quiet_mode = QuietModeStore(self._data_dir / 'quiet_mode.json'); self._card_cache = CardRenderCache(max_items=48, ttl_sec=25.0)
+        self._result_overrides_path = self._data_dir / 'result_frequency.json'
+        self._result_overrides = load_overrides(self._result_overrides_path)
         self._group_modes_path = self._data_dir / 'group_modes.json'; self._group_modes: Dict[str, str] = self._load_group_modes()
         self._prediction_close_tasks: Dict[str, asyncio.Task] = {}; self._daily_top_groups: Dict[str, Dict[str, Any]] = {}
         self._daily_top_path = self._data_dir / 'daily_top_groups.json'; self._daily_top_state_path = self._data_dir / 'daily_top_state.json'
@@ -329,7 +348,9 @@ class SB6657BarragePlugin(Star):
         if not items: return '没有找到可发送的烂梗。'
         return '\n'.join((f'【{idx}】{txt}' for idx, txt in enumerate(items, start=1)))
     def _build_help_text(self, tags_map: Dict[str, str]) -> str:
-        lines = ['6657 常用指令', '【观赛与赛程】', '• 6657 赛况 [队名] — 当前比赛实时赛况图卡', '• 6657 赛程 — 今晚 CS2 重点赛程卡', '• 6657 换 <队名|第N场> — 手动切换在看比赛（支持战队外号）', '• 6657 没看比赛 / 自动匹配 — 暂停今日自动盯场 / 恢复 S 级自动匹配', '• 6657 关注 <队名> / 取关 <队名> / 关注 — 主队开赛提醒', '【弹幕、竞猜与烂梗】', '• 6657 热度 — 实时弹幕流速与热词 Top 5 战报卡', '• 6657 竞猜 / 竞猜榜 — 胜负竞猜卡与战绩榜（高频模式开赛 5 分钟内免前缀回 1/2/队名）', '• 6657 梗图 [热门|最新|tag 名|关键词] — 生成单条烂梗卡片', '• 6657 1-5 / new / tag <名> / 搜 <词> — 查烂梗', '• 6657 热门 / 热榜 / 烂榜 / 梗师榜 / 大赛', '【群设置与防打扰】', '• 6657 模式 <低频|均衡|高频> — 一键切换本群推送频率', '• 6657 静音 [分钟|小时] / 解除静音 — 临时暂停自动推送', '• 6657 开播 / 开播提醒 开|关 / 推梗 开|关|状态', '• 6657 新手 / 体检 — 10 秒上手卡 / 一键自检排障']
+        lines = ['6657 常用指令', '群主、群管理员可改本群设置与关注。全局换场、监控、外号维护和体检需 AstrBot 管理员权限。', '【观赛与赛程】', '• 6657 赛况 [队名] — 当前比赛实时赛况图卡', '• 6657 赛程 — 今晚 CS2 重点赛程卡', '• 6657 换 <队名|第N场> — 手动切换在看比赛（支持战队外号）', '• 6657 没看比赛 / 自动匹配 — 暂停今日自动盯场 / 恢复 S 级自动匹配', '• 6657 关注 <队名> / 取关 <队名> / 关注 — 主队开赛提醒', '【弹幕、竞猜与烂梗】', '• 6657 热度 — 实时弹幕流速与热词 Top 5 战报卡', '• 6657 竞猜 / 竞猜榜 — 胜负竞猜卡与战绩榜（开盘期间可发 6657 竞猜 1 或 2）', '• 6657 梗图 [热门|最新|tag 名|关键词] — 生成单条烂梗卡片', '• 6657 1-5 / new / tag <名> / 搜 <词> — 查烂梗', '• 6657 热门 / 热榜 / 烂榜 / 梗师榜 / 大赛', '【群设置与防打扰】', '• 6657 模式 <跟随全局|低频|均衡|高频> — 切换本群推送频率', '• 6657 静音 [分钟|小时] / 解除静音 — 临时暂停自动推送', '• 6657 开播 / 开播提醒 开|关 / 推梗 开|关|状态', '• 6657 新手 / 体检 — 10 秒上手卡 / 一键自检排障']
+        if not self._prediction_enabled():
+            lines = [line.replace("弹幕、竞猜与烂梗","弹幕与烂梗") for line in lines if "6657 竞猜" not in line]
         if tags_map:
             tag_str = '、'.join((f'{k}({v})' for k, v in list(tags_map.items())[:20])); lines.append(f'常用 tag：{tag_str}')
         return '\n'.join(lines)
@@ -517,8 +538,8 @@ class SB6657BarragePlugin(Star):
         return None
     async def _cmd_match_list(self) -> str:
         matches = await self._fetch_match_list()
-        if not matches: return '暂时没有大赛数据。'
-        lines = [self._format_match_line(m) for m in matches[:10]]; header = f'大赛列表（共 {len(matches)}，显示前 {len(lines)}）：'
+        if not matches: return '暂时没有赛事梗专题。'
+        lines = [self._format_match_line(m) for m in matches[:10]]; header = f'烂梗库投稿专题（共 {len(matches)}，显示前 {len(lines)}）：'
         return header + '\n' + '\n'.join((f'【{i}】{line}' for i, line in enumerate(lines, start=1)))
     async def _cmd_in_progress(self) -> str:
         data = await self._fetch_in_progress_match()
@@ -611,8 +632,8 @@ class SB6657BarragePlugin(Star):
         raw = self.config.get('live_notify_enabled_global', True)
         if isinstance(raw, str): return raw.strip().lower() not in ('0', 'false', 'no', 'off', '关')
         return bool(raw)
-    def _live_notify_message(self) -> str: return self._cfg_str('live_notify_message', '玩机器在{platform}开播了：{url}\n标题：{room_name}')
-    def _offline_notify_message(self) -> str: return self._cfg_str('offline_notify_message', '玩机器下播了（{platform}）：{url}')
+    def _live_notify_message(self) -> str: return self._cfg_str('live_notify_message', '玩机器开播了。')
+    def _offline_notify_message(self) -> str: return self._cfg_str('offline_notify_message', '玩机器下播了。')
     def _normalize_umo(self, umo: Any) -> str: return normalize_test_umo(umo, getattr(self, 'context', None))
     def _migrate_optin_stores_if_needed(self) -> bool:
         # Platform instances may appear/change without replacing the Context.
@@ -685,7 +706,8 @@ class SB6657BarragePlugin(Star):
     def _is_test_group_event(self, event) -> bool:
         if not is_allowed_group_id(self._extract_group_id(event)): return False
         umo = self._extract_umo(event)
-        return not self._unloaded and is_allowed_umo(umo)
+        return (not self._unloaded and is_allowed_umo(umo)
+                and umo.rsplit(":", 1)[-1] == str(self._extract_group_id(event)))
     def _extract_umo(self, event) -> str:
         if event is None: return ''
         for attr in ('unified_msg_origin', 'session_id', 'session'):
@@ -728,8 +750,14 @@ class SB6657BarragePlugin(Star):
                 except Exception as exc: logger.warning(f'sb6657 save on unload failed: {exc!r}')
     async def _fetch_douyu_snapshot(self) -> RoomSnapshot:
         rid = self._douyu_rid()
-        def _do(): return fetch_room_status(rid, timeout=float(self._timeout_sec()))
-        return await asyncio.to_thread(_do)
+        # The live and heat tasks may wake together. Share only recent successful polls.
+        async with self._douyu_check_lock:
+            cached = self._douyu_cached
+            if cached and cached[0] == rid and time.monotonic() - cached[1] < 5:
+                return cached[2]
+            snap = await asyncio.to_thread(fetch_room_status, rid, timeout=float(self._timeout_sec()))
+            self._douyu_cached = (rid, time.monotonic(), snap)
+            return snap
     async def _fetch_douyin_snapshot(self):
         web_rid = self._douyin_web_rid()
         def _do(): return fetch_douyin_room_status(web_rid, timeout=float(self._timeout_sec()), ttwid_cache=self._douyin_ttwid_cache)
@@ -776,43 +804,62 @@ class SB6657BarragePlugin(Star):
             if umo and is_allowed_group_id(gid) and is_allowed_umo(umo): out.append((str(gid), umo))
         return out
     async def _push_send(self, umo: str, item: 'PushItem') -> bool:
+        kind = item.kind
+        if kind == "prediction" and not self._prediction_enabled(): return False
         umo = self._normalize_umo(umo)
-        if self._unloaded or not is_allowed_umo(umo):
-            logger.warning(f'sb6657 已跳过无效群目标：{umo!r}')
-            return False
-        try:
-            gid_part = str(umo or '').rsplit(':', 1)[-1]
-            if gid_part.isdigit() and hasattr(self, '_quiet_mode') and self._quiet_mode.is_quiet(gid_part):
-                self._telemetry.record_push(getattr(item, 'kind', 'push'), getattr(item, 'text', '') or f"[{getattr(item, 'kind', 'card')}]", group_count=0, status='muted', detail='群处于临时静音')
-                return True
-        except Exception: pass
-        'Actual delivery of one queued push (text or a ready message chain).'; chain = item.chain
-        if chain is None:
+        if self._unloaded or not is_allowed_umo(umo): return False
+        gid = str(umo).rsplit(":", 1)[-1]
+
+        def mark(status, detail=""):
+            delivery.record_delivery(self, gid, kind, status, detail)
             try:
+                self._telemetry.record_push(kind, getattr(item, "text", "") or f"[{kind}]",
+                                            group_count=int(status == "sent"), status=status, detail=detail)
+            except Exception:
+                pass
+            return status == "sent"
+
+        if kind in ("meme", "highlight", "merged") and not delivery.extras_allowed(self, gid):
+            return mark("skipped", "群模式已切换为低频")
+        if kind in ("map", "final", "golive"):
+            if (gid, umo) not in self._map_card_targets():
+                return mark("skipped", "图卡订阅已变更")
+            if kind == "golive":
+                if not self._watch_eligible(item.match_id, gid):
+                    return mark("skipped", "盯场或首卡设置已变更")
+            elif not accepts_result(self, gid, kind):
+                return mark("skipped", "赛果频率已变更")
+        if getattr(self, "_quiet_mode", None) and self._quiet_mode.is_quiet(gid):
+            return mark("muted", "群处于临时静音")
+        try:
+            chain = item.chain
+            if chain is None:
                 from astrbot.api.event import MessageChain
                 chain = MessageChain().message(item.text)
-            except Exception: chain = None
-        if chain is None or not hasattr(self.context, 'send_message'):
-            logger.warning(f'sb6657 无法主动发消息到 {umo}（缺少 MessageChain/send_message）')
-            return False
-        try:
-            await self.context.send_message(umo, chain)
-            try:
-                self._telemetry.record_push(getattr(item, 'kind', 'push'), getattr(item, 'text', '') or f"[{getattr(item, 'kind', 'card')}]", group_count=1, status='sent')
-            except Exception: pass
-            return True
+            if await self.context.send_message(umo, chain) is False:
+                logger.warning("sb6657 adapter did not accept %s", kind)
+                return mark("failed", "发送平台未接收，请检查群通道")
         except Exception as exc:
-            logger.warning(f'sb6657 推送发送失败 {item.kind} umo={umo}: {exc!r}')
-            return False
+            logger.warning("sb6657 %s send failed: %r", kind, exc)
+            return mark("failed", "发送异常，请检查连接")
+        if kind == "golive":
+            self._watch_cards_sent[f"{item.match_id}:live:{gid}"] = time.time()
+            self._save_watch_cards()
+        return mark("sent")
     async def _push_many(self, umos: List[str], kind: str, prio: int, *, text: str='', chain: Any=None) -> int:
         n = 0
         for umo in umos:
             umo = self._normalize_umo(umo)
             if self._unloaded or not is_allowed_umo(umo): continue
-            if await self._push.submit(umo, kind, prio=prio, text=text, chain=chain) != 'failed': n += 1
+            state = await self._push.submit(umo, kind, prio=prio, text=text, chain=chain)
+            if state == "queued":
+                delivery.record_delivery(self, umo.rsplit(":", 1)[-1], kind, "queued")
+            if state != "failed": n += 1
         return n
     async def _send_live_notify(self, text: str, *, kind: str='notice', prio: int=PRIO_CARD) -> int:
-        return await self._push_many([umo for _gid, umo in self._enabled_optin_umos()], kind, prio, text=text)
+        targets = [umo for gid, umo in self._enabled_optin_umos()
+                   if kind != "highlight" or delivery.extras_allowed(self, gid)]
+        return await self._push_many(targets, kind, prio, text=text)
     async def _live_poll_loop(self) -> None:
         logger.info('sb6657 live poller started (douyu+douyin OR)')
         try:
@@ -824,6 +871,8 @@ class SB6657BarragePlugin(Star):
                 followed = None
                 async with self._live_lock:
                     snap = await self._fetch_combined_snapshot(); notify_on = self._live_notify_enabled_global() and bool(self._enabled_optin_umos())
+                    if snap.douyu is not None and snap.douyu.is_live and self._heat_state in ("offline", "unknown", "checking"):
+                        self._highlight_wake.set()
                     if not snap.usable: logger.warning('sb6657 live poll: no platform returned a snapshot, skip edge')
                     elif snap.uncertain: logger.warning('sb6657 live poll: uncertain (errors=%s), not treating as offline', snap.errors)
                     else:
@@ -841,14 +890,14 @@ class SB6657BarragePlugin(Star):
                         if notify_on:
                             edge = self._live_edge.update(snap.is_live, time.time(), self._live_notify_cooldown_sec())
                             if edge == 'online':
-                                msg = render_combined_message(self._live_notify_message(), snap=snap, douyu_short_id=self._douyu_room_id(), douyin_web_rid=self._douyin_web_rid(), default='玩机器在{platform}开播了：{url}\n标题：{room_name}')
+                                msg = render_combined_message(self._live_notify_message(), snap=snap, douyu_short_id=self._douyu_room_id(), douyin_web_rid=self._douyin_web_rid(), default='玩机器开播了。')
                                 pin = self._get_active_override()
                                 watch = self._watching_line(pin, self._score.bound if getattr(self, '_score', None) else None)
                                 if watch: msg = f'{msg.rstrip()}\n{watch}'
                                 n = await self._send_live_notify(msg)
                                 logger.info('sb6657 live edge online sent=%s platforms=%s title=%r', n, snap.live_platforms, snap.room_name())
                             elif edge == 'offline':
-                                msg = render_combined_message(self._offline_notify_message(), snap=snap, douyu_short_id=self._douyu_room_id(), douyin_web_rid=self._douyin_web_rid(), default='玩机器下播了（{platform}）：{url}')
+                                msg = render_combined_message(self._offline_notify_message(), snap=snap, douyu_short_id=self._douyu_room_id(), douyin_web_rid=self._douyin_web_rid(), default='玩机器下播了。')
                                 n = await self._send_live_notify(msg); logger.info(f'sb6657 live edge offline sent={n} platforms={snap.enabled}')
                 if followed is not None:
                     try:
@@ -887,7 +936,7 @@ class SB6657BarragePlugin(Star):
     def _danmaku_window_sec(self) -> float: return max(60.0, min(180.0, self._cfg_float('danmaku_meme_window_sec', DANMAKU_WINDOW_SEC)))
     def _danmaku_min_count(self) -> int: return max(3, min(50, self._cfg_int('danmaku_meme_min_count', DANMAKU_MIN_COUNT)))
     def _danmaku_min_senders(self) -> int: return max(2, min(30, self._cfg_int('danmaku_meme_min_senders', DANMAKU_MIN_SENDERS)))
-    def _danmaku_meme_want_listen(self) -> bool: return bool(self._danmaku_meme_enabled() and self._meme_push_enabled_global() and self._enabled_meme_optins())
+    def _danmaku_meme_want_listen(self) -> bool: return bool(self._danmaku_meme_enabled() and self._meme_push_enabled_global() and self._meme_targets())
     def _load_meme_optin_groups(self) -> None:
         try:
             if self._meme_optin_path.exists():
@@ -915,6 +964,9 @@ class SB6657BarragePlugin(Star):
             umo = self._normalize_umo(meta.get('umo'))
             if umo and is_allowed_group_id(gid) and is_allowed_umo(umo): out.append((str(gid), meta))
         return out
+    def _meme_targets(self):
+        return [(gid, meta) for gid, meta in self._enabled_meme_optins() if delivery.extras_allowed(self, gid)]
+
     def _auto_enable_meme_groups(self) -> int:
         if not self._meme_push_enabled_global(): return 0
         added = 0
@@ -981,7 +1033,7 @@ class SB6657BarragePlugin(Star):
         else: danmaku_state = '待机不连'
         return f"本群推梗：{('开' if enabled else '关')}\n高频弹幕：{danmaku_state}\n上次推送：{last_s}"
     async def _resolve_push_match_id(self) -> Tuple[str, str]:
-        for _, meta in self._enabled_meme_optins():
+        for _, meta in self._meme_targets():
             mid = str(meta.get('match_id') or '').strip()
             if mid: return (mid, 'match')
         try:
@@ -1012,7 +1064,7 @@ class SB6657BarragePlugin(Star):
         body = self._truncate(str(text or '').strip())
         return render_meme_push_message(self._danmaku_meme_message(), MemeItem('', body, 'danmaku', 'danmaku', '', None), mode='danmaku')
     async def _push_danmaku_candidate(self, text: str, *, now: Optional[float]=None) -> int:
-        if not self._danmaku_meme_enabled() or not self._meme_push_enabled_global() or (not self._enabled_meme_optins()): return 0
+        if not self._danmaku_meme_enabled() or not self._meme_push_enabled_global() or (not self._meme_targets()): return 0
         body = str(text or '').strip()
         if not body: return 0
         it = MemeItem('', body, 'danmaku', 'danmaku', '', None); keys = it.dedupe_keys()
@@ -1045,7 +1097,7 @@ class SB6657BarragePlugin(Star):
         it = (fresh or items)[0]
         return self._compose_meme_push_message(it, mode=mode, match_label=match_id)
     async def _send_meme_push_text(self, text: str) -> int:
-        umos = [str(meta.get('umo') or '').strip() for _gid, meta in self._enabled_meme_optins()]
+        umos = [str(meta.get('umo') or '').strip() for _gid, meta in self._meme_targets()]
         return await self._push_many([u for u in umos if u], 'meme', PRIO_MEME, text=text)
     async def _meme_poll_loop(self) -> None:
         logger.info('sb6657 meme push poller started')
@@ -1056,7 +1108,7 @@ class SB6657BarragePlugin(Star):
         while not self._meme_stop.is_set():
             try:
                 self._sync_meme_gate_from_config()
-                if self._meme_push_enabled_global() and self._enabled_meme_optins() and self._monitor.active:
+                if self._meme_push_enabled_global() and self._meme_targets() and self._monitor.active:
                     async with self._meme_lock:
                         if self._monitor.match_id: match_id, mode_hint = (self._monitor.match_id, 'monitor-pin')
                         else: match_id, mode_hint = await self._resolve_push_match_id()
@@ -1189,6 +1241,9 @@ class SB6657BarragePlugin(Star):
             except Exception: pass
         return lock
     def _log_selection(self, action: str, *, chosen: Optional[Any]=None, candidates: Sequence[Any]=(), event: Optional[EventProfile]=None, reason: str='') -> None:
+        self._selection_wait = ""
+        if action == "wait":
+            self._selection_wait = ("赛事间歇，等待同一赛事的下一场" if event else "当前没有符合自动选场条件的 S / S+ 赛事")
         cands = list(candidates or []); chosen_id = ''; event_key = event.key if event is not None else ''
         if chosen is not None:
             m = getattr(chosen, 'match', chosen); chosen_id = str(getattr(m, 'match_id', '') or '')
@@ -1214,7 +1269,7 @@ class SB6657BarragePlugin(Star):
     def _get_active_override(self) -> Optional[Dict[str, Any]]:
         self._load_tonight_override()
         pin = self._tonight_override
-        if pin and pin.get('external_source') == 'pandascore' and not self._panda_output_allowed(match_id='pandascore:pin'):
+        if pin and pin.get('external_source') not in (None,'','dual','fixture','sample'):
             return None
         return pin
     def _set_onair_pin(self, event, *, text: str, kind: str='text', match_id: Any=None, match_name: Optional[str]=None, label: Optional[str]=None, ext: Optional[ExternalMatch]=None, auto: bool=False, end_ymd: str='', selection: Optional[Dict[str, Any]]=None) -> str:
@@ -1239,7 +1294,10 @@ class SB6657BarragePlugin(Star):
                 self._clear_event_lock()
         if ext is not None:
             self._score.bound = ext; self._score_last_brief = ext.short_text()
-            if not getattr(ext, 'stale', False) and ext.status == 'live': self._map_tracker.evaluate(ext, finished=False)
+            if (not getattr(ext, 'stale', False) and ext.status == 'live'
+                    and ext_id not in self._map_tracker.state
+                    and (ext.source != 'dual' or ext.raw.get("mode") == "dual")):
+                self._map_tracker.evaluate(ext, finished=False)
         else: self._score.clear_bound()
         self._meme_seen.baselined = False; self._highlight_seen.baselined = False
         try:
@@ -1365,9 +1423,8 @@ class SB6657BarragePlugin(Star):
             if plat is not None and plat.is_live and getattr(plat, 'room_name', ''): out.append(str(plat.room_name))
         return out
     async def _sb_tournaments(self) -> List[Dict[str, Any]]:
-        try:
-            return await self._fetch_match_list()
-        except Exception: return []
+        # Match ranking and labels use the dual feed only. Meme commands keep their own index.
+        return []
     async def _live_matches(self) -> List[ExternalMatch]:
         if not self._score_available(): return []
         try:
@@ -1402,8 +1459,8 @@ class SB6657BarragePlugin(Star):
         return when.strftime('%m-%d %H:%M 开赛')
     def _watching_text(self, pin: Optional[Dict[str, Any]]=None, m: Optional[ExternalMatch]=None) -> str:
         vs = ''
-        if m is not None and not self._panda_output_allowed(m): m = None
-        if pin and pin.get('external_source') == 'pandascore' and not self._panda_output_allowed(match_id='pandascore:pin'): pin = None
+        if m is not None and not self._score_output_allowed(m): m = None
+        if pin and pin.get('external_source') not in (None,'','dual','fixture','sample'): pin = None
         if m is not None: vs = vs_text(m)
         elif pin: vs = str(pin.get('text') or '').strip()
         if not vs: return ''
@@ -1433,6 +1490,8 @@ class SB6657BarragePlugin(Star):
         try:
             got = await asyncio.to_thread(fn, m.match_id)
         except Exception: return m
+        if not got and m.source == 'dual':
+            m.raw['origin'] = m.raw.get('origin','') + ' · 仅赛程，详情不可用'
         return got or m
     def _is_active_live(self, m: Optional[ExternalMatch]) -> bool: return bool(m is not None and m.status == 'live' and not getattr(m, 'stale', False) and (not self._series_finished(m)))
     async def _first_true_live(self, ranked: Sequence[ExternalMatch]) -> Optional[ExternalMatch]:
@@ -1659,10 +1718,16 @@ class SB6657BarragePlugin(Star):
         t = (arg or '').strip(); m = re.fullmatch('第?\\s*([0-9]{1,2}|[一二两三四五六七八九十]|[A-La-l])\\s*(?:场|个)?', t)
         if not m: return None
         return resolve_confirm_token(m.group(1), 26)
-    async def _cmd_live_list(self) -> str:
-        live = await self._live_matches(); ranked = await self._rank_live(live); self._onair_candidates = ranked; self._onair_candidates_ts = time.time()
+    async def _cmd_live_list(self, *, interactive=True) -> str:
+        live = await self._live_matches(); ranked = await self._rank_live(live)
+        if interactive:
+            self._onair_candidates = ranked
+            self._onair_candidates_ts = time.time()
         if not ranked: return '暂无进行中的比赛。'
-        self._onair_mark_await(); lines = [f'{i}. {vs_text(m)}' for i, m in enumerate(ranked, 1)]; lines.append('换：6657 第二场 / 6657 换 队名')
+        lines = [f'{i}. {vs_text(m)}' for i, m in enumerate(ranked, 1)]
+        if interactive:
+            self._onair_mark_await()
+            lines.append('换：6657 第二场 / 6657 换 队名')
         return self._source_note('\n'.join(lines), ranked[0])
     async def _cmd_switch(self, event, arg: str) -> str:
         arg = (arg or '').strip()
@@ -1673,7 +1738,7 @@ class SB6657BarragePlugin(Star):
             if not cands or time.time() - self._onair_candidates_ts > 120:
                 cands = await self._rank_live(await self._live_matches()); self._onair_candidates = cands; self._onair_candidates_ts = time.time()
             if not cands: return '暂无进行中的比赛。'
-            cands = [m for m in cands if self._panda_output_allowed(m)]
+            cands = [m for m in cands if self._score_output_allowed(m)]
             if idx >= len(cands): return f'只有 {len(cands)} 场在打。'
             await self._pin_live_match(event, cands[idx], auto=False)
             return self._source_note(f'已切换：{vs_text(cands[idx])}', cands[idx])
@@ -1703,7 +1768,7 @@ class SB6657BarragePlugin(Star):
         pin = self._get_active_override(); lines = [f"监控：{('开' if self._monitor.active else '关')}"]
         if pin and pin.get('text'): lines.append(self._source_note(f"在看：{pin['text']}", match_id=str(pin.get('external_match_id') or '')))
         bound = self._score.bound
-        if bound is not None and self._panda_output_allowed(bound): lines.append(f'比分：{bound.short_text()}')
+        if bound is not None and self._score_output_allowed(bound): lines.append(f'比分：{bound.short_text()}')
         if self._highlight_last_note: lines.append(f'看点：{self._highlight_last_note[:80]}')
         return '\n'.join(lines)
     def _cmd_monitor_on(self) -> str:
@@ -1758,6 +1823,7 @@ class SB6657BarragePlugin(Star):
     def _enabled_daily_top_optins(self) -> List[Tuple[str, str]]:
         self._migrate_optin_stores_if_needed(); out: List[Tuple[str, str]] = []
         for gid, meta in self._daily_top_groups.items():
+            if not delivery.extras_allowed(self, gid): continue
             if not isinstance(meta, dict) or meta.get('enabled') is not True: continue
             umo = self._normalize_umo(meta.get('umo'))
             if umo and is_allowed_group_id(gid) and is_allowed_umo(umo): out.append((str(gid), umo))
@@ -1860,7 +1926,8 @@ class SB6657BarragePlugin(Star):
             if not is_allowed_group_id(gid) or not is_allowed_umo(umo): continue
             try:
                 if message_chain is not None and hasattr(self.context, 'send_message'):
-                    await self.context.send_message(umo, message_chain); sent += 1
+                    if await self.context.send_message(umo, message_chain) is not False:
+                        sent += 1
                 else: logger.warning(f'sb6657 今日高位无法发送到群 {gid}（缺少 MessageChain/send_message）')
             except Exception as exc: logger.warning(f'sb6657 今日高位发送失败 group={gid}: {exc!r}')
         return sent
@@ -1868,7 +1935,7 @@ class SB6657BarragePlugin(Star):
         try:
             from .daily_top_card import render_with_cjk_font
         except ImportError: from daily_top_card import render_with_cjk_font
-        return render_with_cjk_font(self._cfg_str('cjk_font_path', ''), renderer, *args, **kwargs)
+        return render_with_cjk_font(self._cfg_str('cjk_font_path', ''), renderer, *args, match_palette=self._cfg_str('match_palette','cobalt'), **kwargs)
     async def _render_daily_top_png(self, items: List[Dict[str, Any]], out_path: Optional[Path]=None) -> Path:
         try:
             from .daily_top_card import render_daily_top_card
@@ -1966,8 +2033,46 @@ class SB6657BarragePlugin(Star):
         raw = self.config.get('highlight_listen_without_monitor', False)
         if isinstance(raw, str): return raw.strip().lower() not in ('0', 'false', 'no', 'off', '关')
         return bool(raw)
-    def _highlight_want_listen(self) -> bool: return bool((self._highlight_listen_without_monitor() or self._monitor.active) and self._highlight_enabled() and self._enabled_optin_umos())
-    def _listen_want_listen(self) -> bool: return bool(self._highlight_want_listen() or self._danmaku_meme_want_listen())
+    def _highlight_want_listen(self) -> bool:
+        return (self._highlight_enabled() and (self._highlight_listen_without_monitor() or self._monitor.active)
+                and any(delivery.extras_allowed(self, gid) for gid, _ in self._enabled_optin_umos()))
+
+    def _heat_enabled(self) -> bool:
+        return self._flag("danmaku_heat_enabled") and PLATFORM_DOUYU in self._live_platforms()
+
+    def _listen_want_listen(self) -> bool:
+        return self._heat_enabled() or self._highlight_want_listen() or self._danmaku_meme_want_listen()
+
+    def _reset_heat(self, state="offline") -> None:
+        self._heat_connected = False
+        self._active_danmaku_tracker = None
+        self._heat_stream = None
+        self._heat_state = state
+        self._heat_last = 0.0
+        if state == "offline":
+            self._douyu_cached = None
+
+    def _session_tracker(self, rid, start, heat):
+        old = self._heat_stream
+        if heat and old and old[0] == rid and not (old[1] and start and old[1] != start):
+            tracker = self._active_danmaku_tracker
+        else:
+            tracker = None
+        if tracker is None:
+            tracker = DanmakuMemeTracker(window_sec=self._danmaku_window_sec(),
+                                          min_count=self._danmaku_min_count(),
+                                          min_senders=self._danmaku_min_senders())
+            self._heat_last = 0.0
+        else:
+            tracker.window_sec = self._danmaku_window_sec()
+            tracker.min_count = self._danmaku_min_count()
+            tracker.min_senders = self._danmaku_min_senders()
+        if heat:
+            self._heat_stream = (rid, start or (old[1] if old and old[0] == rid else None))
+            self._active_danmaku_tracker = tracker
+            self._heat_state = "connecting"
+        return tracker
+
     async def _highlight_idle(self, timeout: float) -> bool:
         if self._highlight_stop.is_set(): return True
         self._highlight_wake.clear(); tasks = [asyncio.create_task(self._highlight_stop.wait()), asyncio.create_task(self._highlight_wake.wait())]
@@ -1983,8 +2088,10 @@ class SB6657BarragePlugin(Star):
             if await self._highlight_idle(3.0): return
             while not self._highlight_stop.is_set():
                 try:
+                    if not self._heat_enabled():
+                        self._reset_heat("disabled")
                     self._maybe_stop_for_match_end(); want_highlight = self._highlight_want_listen(); want_danmaku = self._danmaku_meme_want_listen()
-                    if not (want_highlight or want_danmaku):
+                    if not (want_highlight or want_danmaku or self._heat_enabled()):
                         self._highlight_client_up = False; self._danmaku_client_up = False
                         if self._highlight_listen_without_monitor(): self._highlight_last_note = '待机：需看点开关开、且有开播提醒 opt-in 群（不用开赛事监控）'
                         else: self._highlight_last_note = '待机：需监控开启、看点开关开、且有开播提醒 opt-in 群'
@@ -1992,14 +2099,27 @@ class SB6657BarragePlugin(Star):
                         if await self._highlight_idle(self._highlight_poll_sec()): return
                         continue
                     try:
-                        combined = await self._fetch_combined_snapshot()
+                        # Heat and official highlights only need Douyu. Never poll Douyin here.
+                        enabled = self._live_platforms()
+                        last = self._last_combined
+                        combined = CombinedSnapshot(
+                            enabled=enabled,
+                            douyu=await self._fetch_douyu_snapshot() if PLATFORM_DOUYU in enabled else None,
+                            douyin=last.douyin if last and PLATFORM_DOUYIN in enabled else None,
+                        )
                     except Exception as exc:
+                        self._heat_state = "unknown"
                         self._highlight_client_up = False; self._danmaku_client_up = False; self._highlight_last_note = f'房间状态查询失败，稍后再试：{exc!r}'[:160]
                         self._danmaku_last_note = '待机不连：房间状态查询失败'[:160]; logger.warning(f'sb6657 highlight live check failed: {exc!r}')
                         if await self._highlight_idle(min(60.0, self._highlight_poll_sec())): return
                         continue
                     snap = combined.douyu; douyin_live = bool(combined.douyin is not None and combined.douyin.is_live)
-                    if snap is None or not snap.is_live:
+                    if snap is None or not snap.is_live or getattr(snap, "is_loop", False):
+                        if snap is None:
+                            self._heat_state = "unknown"
+                        else:
+                            self._reset_heat()
+                            self._douyu_cached = (self._douyu_rid(), time.monotonic(), snap)
                         self._highlight_client_up = False; self._danmaku_client_up = False
                         if douyin_live:
                             self._highlight_last_note = '抖音在播，但本场看点只走斗鱼官方弹幕（aiodouyu）；抖音没有对应的官方看点接口，不连接、不推看点'
@@ -2014,16 +2134,18 @@ class SB6657BarragePlugin(Star):
                         continue
                     ok, lib_note = aiodouyu_available()
                     if not ok:
+                        self._heat_state = "unavailable"
                         self._highlight_client_up = False; self._danmaku_client_up = False; self._highlight_last_note = lib_note[:160]
                         self._danmaku_last_note = f'待机不连：{lib_note}'[:160]
                         if await self._highlight_idle(self._highlight_poll_sec()): return
                         continue
                     want_highlight = self._highlight_want_listen(); want_danmaku = self._danmaku_meme_want_listen()
-                    if not (want_highlight or want_danmaku): continue
+                    if not (want_highlight or want_danmaku or self._heat_enabled()): continue
                     async with self._highlight_lock:
                         await self._highlight_listen_session(snap, want_highlight=want_highlight, want_danmaku=want_danmaku)
                 except asyncio.CancelledError: raise
                 except Exception as exc:
+                    self._heat_state = "reconnecting"
                     self._highlight_client_up = False; self._danmaku_client_up = False; self._highlight_last_note = f'看点监听异常：{exc!r}'[:160]
                     self._danmaku_last_note = f'弹幕监听异常：{exc!r}'[:160]; logger.warning(f'sb6657 highlight listen tick failed: {exc!r}')
                     if await self._highlight_idle(15.0): return
@@ -2032,33 +2154,58 @@ class SB6657BarragePlugin(Star):
     async def _highlight_listen_session(self, snap, *, want_highlight: Optional[bool]=None, want_danmaku: Optional[bool]=None) -> None:
         if want_highlight is None: want_highlight = self._highlight_want_listen()
         if want_danmaku is None: want_danmaku = self._danmaku_meme_want_listen()
-        if snap is not None and (not bool(getattr(snap, 'is_live', False))):
+        heat = self._heat_enabled()
+        if not heat:
+            self._reset_heat("disabled")
+        if snap is None or not getattr(snap, "is_live", False) or getattr(snap, "is_loop", False):
+            self._reset_heat("unknown" if snap is None else "offline")
             state = '视频轮播' if bool(getattr(snap, 'is_loop', False)) else '未开播'; self._highlight_client_up = False; self._danmaku_client_up = False
             if want_highlight: self._highlight_last_note = f'不连接弹幕：当前{state}（不算真实开播）'
             if want_danmaku: self._danmaku_last_note = f'待机不连：当前{state}（不算真实开播）'
             return
         rid = str(getattr(snap, 'rid', '') or self._douyu_rid()); show_start = getattr(snap, 'show_time', None)
         ingest = HighlightIngest(self._highlight_seen, grace_sec=DEFAULT_BASELINE_GRACE_SEC); ingest.on_session_start()
-        tracker = DanmakuMemeTracker(window_sec=self._danmaku_window_sec(), min_count=self._danmaku_min_count(), min_senders=self._danmaku_min_senders()) if want_danmaku else None
+        if not (want_highlight or want_danmaku or heat):
+            return
+        tracker = self._session_tracker(rid, show_start, heat) if want_danmaku or heat else None
         aiodouyu = import_aiodouyu(); types: Set[str] = set()
         if want_highlight: types.update(HIGHLIGHT_TYPES)
-        if want_danmaku: types.add('chatmsg')
-        if want_highlight or want_danmaku: types.add('rss')
+        if tracker is not None: types.add('chatmsg')
+        types.add('rss')
         client = aiodouyu.DanmakuClient(int(rid), types=types, transport='auto', emit_connection_events=True)
         if want_highlight: self._highlight_last_note = f'正在连接弹幕 rid={rid}'
         if want_danmaku: self._danmaku_last_note = f'正在连接弹幕 rid={rid}'
         last_live_check = time.time()
+        next_msg = None
+        agen = None
         try:
             async with client:
-                self._highlight_client_up = bool(want_highlight); self._danmaku_client_up = bool(want_danmaku)
-                if want_highlight: self._highlight_last_note = f'已连接弹幕 rid={rid}，等待官方看点（先进基线窗口 {int(DEFAULT_BASELINE_GRACE_SEC)}s）'
-                if want_danmaku: self._danmaku_last_note = f'已连弹幕 rid={rid}，在数高频弹幕'
-                logger.info('sb6657 danmaku connected rid=%s highlight=%s chatmsg=%s', rid, want_highlight, want_danmaku); agen = client.__aiter__()
-                while not self._highlight_stop.is_set() and self._listen_want_listen():
-                    try:
-                        msg = await asyncio.wait_for(agen.__anext__(), timeout=2.0)
-                    except asyncio.TimeoutError: msg = None
-                    except StopAsyncIteration: break
+                self._heat_connected = False
+                last_check = time.monotonic()
+                self._highlight_client_up = self._danmaku_client_up = False
+                agen = client.__aiter__()
+                while not self._highlight_stop.is_set():
+                    if self._highlight_wake.is_set() or time.monotonic() - last_check >= 2.0:
+                        self._highlight_wake.clear()
+                        last_check = time.monotonic()
+                        if (heat, want_highlight, want_danmaku) != (self._heat_enabled(), self._highlight_want_listen(), self._danmaku_meme_want_listen()):
+                            break
+                        if tracker is not None:
+                            tracker.window_sec = self._danmaku_window_sec()
+                            tracker.min_count = self._danmaku_min_count()
+                            tracker.min_senders = self._danmaku_min_senders()
+                    # An idle check must not cancel __anext__ and close the generator.
+                    if next_msg is None:
+                        next_msg = asyncio.ensure_future(agen.__anext__())
+                    ready, _ = await asyncio.wait({next_msg}, timeout=2.0)
+                    msg = None
+                    if ready:
+                        try:
+                            msg = next_msg.result()
+                        except StopAsyncIteration:
+                            break
+                        finally:
+                            next_msg = None
                     now = time.time()
                     if want_highlight and ingest.close_grace_if_due(now=now):
                         try:
@@ -2071,14 +2218,36 @@ class SB6657BarragePlugin(Star):
                             live_snap = await self._fetch_douyu_snapshot()
                         except Exception as exc:
                             logger.warning(f'sb6657 highlight mid-session live check failed: {exc!r}'); live_snap = None
-                        if live_snap is not None and (not live_snap.is_live):
+                        if live_snap is not None and (not live_snap.is_live or getattr(live_snap, "is_loop", False)):
+                            self._reset_heat()
+                            self._douyu_cached = (self._douyu_rid(), time.monotonic(), live_snap)
                             state = '视频轮播' if live_snap.is_loop else '未开播'; self._highlight_last_note = f'中途确认已{state}，断开看点连接'
                             self._danmaku_last_note = f'中途确认已{state}，断开弹幕连接'
                             break
-                        if live_snap is not None and getattr(live_snap, 'show_time', None): show_start = live_snap.show_time
+                        if live_snap is not None and getattr(live_snap, 'show_time', None):
+                            if (show_start and live_snap.show_time != show_start) or str(getattr(live_snap, "rid", "") or rid) != rid:
+                                self._reset_heat("connecting")
+                                break
+                            show_start = live_snap.show_time
+                            if heat: self._heat_stream = (rid, show_start)
                     if msg is None: continue
+                    if msg.get("type") == "aiodouyu.disconnected":
+                        self._highlight_client_up = self._danmaku_client_up = False
+                        self._heat_connected = False
+                        self._heat_state = "reconnecting"
+                        self._danmaku_last_note = "弹幕连接中断，正在重连"
+                        continue
+                    if not self._heat_connected and not self._highlight_client_up and not self._danmaku_client_up:
+                        self._heat_connected = heat
+                        self._highlight_client_up = bool(want_highlight)
+                        self._danmaku_client_up = bool(want_danmaku)
+                        if want_highlight: self._highlight_last_note = "已连接弹幕，等待斗鱼看点"
+                        if want_danmaku: self._danmaku_last_note = "正在统计高频弹幕"
+                    if msg.get("type") == "aiodouyu.connected":
+                        continue
                     not_live = rss_not_true_live(msg)
                     if not_live is True:
+                        self._reset_heat()
                         self._highlight_last_note = '弹幕 rss 显示非真实开播，断开看点连接'; self._danmaku_last_note = '弹幕 rss 显示非真实开播，断开弹幕连接'
                         break
                     mtype = str(msg.get('type') or '')
@@ -2095,14 +2264,26 @@ class SB6657BarragePlugin(Star):
                             logger.info('sb6657 highlight pushed id=%s groups=%s title=%s', it.hid, n, (it.title or '')[:40])
                             self._highlight_last_note = f'已推看点 {it.title}'[:160]
                         continue
-                    if want_danmaku and mtype == 'chatmsg' and self._danmaku_meme_want_listen():
-                        if tracker is None: continue
-                        sender = msg.get('uid') or msg.get('nn') or ''; phrase = tracker.observe(msg.get('txt'), sender, now=now)
-                        if phrase:
+                    if tracker is not None and mtype == 'chatmsg':
+                        sender = msg.get('uid') or msg.get('nn') or ''
+                        phrase = tracker.observe(msg.get('txt'), sender, now=now)
+                        if heat: self._heat_last = now
+                        if phrase and want_danmaku and self._danmaku_meme_want_listen():
                             n = await self._push_danmaku_candidate(phrase, now=now)
                             if n > 0: self._danmaku_last_note = f'已推高频弹幕 {phrase}'[:160]
                             else: self._danmaku_last_note = f'高频弹幕未推（已去过重或限速）：{phrase}'[:160]
         finally:
+            self._heat_connected = False
+            if heat and self._heat_stream:
+                self._heat_state = "reconnecting"
+            if next_msg is not None:
+                next_msg.cancel()
+                await asyncio.gather(next_msg, return_exceptions=True)
+            if agen is not None and hasattr(agen, "aclose"):
+                try:
+                    await agen.aclose()
+                except Exception:
+                    pass
             self._highlight_client_up = False; self._danmaku_client_up = False
             try:
                 await asyncio.wait_for(client.close(), timeout=3.0)
@@ -2119,27 +2300,22 @@ class SB6657BarragePlugin(Star):
         except Exception: return
         if date.today() > end_d:
             if self._monitor.disarm(reason='match_end'): logger.info(f'sb6657 monitor stopped: match_end_ymd={end}')
-    def _panda_display_authorized(self) -> bool:
-        return self._external_score_enabled() and bool(self._cfg_str('pandascore_api_key', '').strip())
-    def _panda_output_allowed(self, match: Any=None, match_id: str='') -> bool:
-        is_panda = getattr(match, 'source', '') == 'pandascore' or str(match_id or getattr(match, 'match_id', '')).startswith('pandascore:')
-        fixture = getattr(getattr(self, '_score', None), 'provider', None)
-        return (not is_panda or getattr(fixture, 'name', '') == 'fixture' or (self._panda_display_authorized() and self._external_score_enabled() and bool(self._cfg_str('pandascore_api_key','').strip()) and self._cfg_str('external_score_provider','auto').strip().lower() in ('auto','pandascore')))
+    def _score_output_allowed(self, match=None, match_id=''):
+        if getattr(match,'source','') not in ('','dual','fixture','sample'): return False
+        return not match_id or ':' not in match_id or match_id.startswith(('dual:', 'sample:', 'fixture:'))
     @staticmethod
-    def _source_note(text: str, match: Any=None, match_id: str='') -> str:
-        if getattr(match, 'source', '') == 'pandascore' or str(match_id or getattr(match, 'match_id', '')).startswith('pandascore:'):
-            if 'Source: PandaScore' not in text: return text + '\nSource: PandaScore'
-        return text
+    def _source_note(text, match=None, match_id=''):
+        origin = getattr(match,'raw',{}).get('origin')
+        return text + '\n' + origin if origin and origin not in text else text
     def _configure_score_provider(self) -> None:
         provider = (self._cfg_str('external_score_provider', 'auto') or 'auto').strip().lower()
-        key = self._cfg_str('pandascore_api_key', '').strip()
         timeout = max(8.0, self._cfg_float('timeout_sec', 8.0))
         if not self._external_score_enabled():
             provider = 'none'
         if provider == 'fixture' and getattr(self._score.provider, 'name', '') == 'fixture':
             return
         old = self._score.provider
-        self._score.configure_provider(provider, pandascore_api_key=key, timeout=timeout, poll_sec=self._score_poll_sec())
+        self._score.configure_provider(provider, timeout=timeout, poll_sec=self._score_poll_sec())
         if old is not self._score.provider:
             self._bind_generation = getattr(self, '_bind_generation', 0) + 1
             self._score_last_brief = ''
@@ -2148,7 +2324,7 @@ class SB6657BarragePlugin(Star):
                 self._monitor.external_match_id = ''; self._monitor.external_source = ''; self._monitor.save()
             pin = getattr(self, '_tonight_override', None)
             if pin and pin.get('external_source') != self._score.provider.name:
-                if not (pin.get('external_source') == 'pandascore' and not self._panda_output_allowed(match_id='pandascore:pin')):
+                if pin.get('external_source'):
                     pin.update(external_match_id='', external_source=''); self._save_tonight_override()
     def _external_score_enabled(self) -> bool:
         raw = self.config.get('external_score_enabled', True)
@@ -2159,7 +2335,7 @@ class SB6657BarragePlugin(Star):
         self._configure_score_provider()
         return bool(self._score.provider.ready()[0])
     def _score_unavailable_text(self) -> str:
-        return '外部赛事数据已关闭：在插件配置开启 external_score_enabled（默认自动使用免 Key 的 Liquipedia，或填入 PandaScore Key）即可恢复。'
+        return '外部赛事数据已关闭，请开启 external_score_enabled 并将来源设为 auto（5EPlay + 完美电竞）。'
     def _score_poll_sec(self) -> float: return max(60.0, self._cfg_float('external_score_poll_sec', 60.0))
     def _score_token(self) -> tuple:
         pin = self._tonight_override or {}
@@ -2226,6 +2402,11 @@ class SB6657BarragePlugin(Star):
                             self._score.last_matches = query.last_matches
                             self._score.updated_ts = query.updated_ts
                             self._score.last_error = query.last_error
+                            if self._monitor.active:
+                                reason = ""
+                                if polled is None or polled.stale:
+                                    reason = "本轮未取得可用比分，等待下次核对"
+                                self._last_card_poll = dict(mid=self._monitor.external_match_id, at=int(time.time()), reason=reason)
                         if self._commit_score(token, polled, query.last_bind_note):
                             self._score.last_poll_ts = query.last_poll_ts; await self._after_score_poll(polled)
             except asyncio.CancelledError: raise
@@ -2260,18 +2441,23 @@ class SB6657BarragePlugin(Star):
         return polled
     def _series_finished(self, m: ExternalMatch) -> bool:
         if getattr(m, 'stale', False): return False
-        if m.source == 'pandascore': return m.status == 'completed'
+        if m.source == 'dual': return m.status == 'completed' and m.raw.get('mode') == 'dual'
         return is_series_finished(best_of=m.best_of, team1_score=m.team1_score, team2_score=m.team2_score, status=m.status)
     async def _after_score_poll(self, m: ExternalMatch) -> None:
         token = self._score_token(); finished = self._series_finished(m)
+        pending = m.stale or (m.source == "dual" and m.raw.get("mode") != "dual")
+        self._last_card_poll = dict(mid=m.match_id, at=int(time.time()),
+                                    reason="等待 5EPlay 与完美电竞确认" if pending else "")
         try:
-            if getattr(m, 'stale', False): return
+            if pending: return
             if not finished and str(getattr(m, 'status', '') or '').lower() == 'live': await self._maybe_open_prediction_window(m)
             await self._sweep_expired_prediction_windows(); ev = self._map_tracker.evaluate(m, finished=finished)
             if finished and (ev is None or ev.kind != 'final'): await self._settle_finished_predictions(m, (m.team1_score, m.team2_score))
             if ev is not None:
                 async with self._map_push_lock:
                     await self._push_map_event(m, ev)
+            elif not finished and m.status == "live" and hasattr(self, "_watch_card_lock") and token == self._score_token():
+                await self._push_watch_card(m)
         except asyncio.CancelledError: raise
         except Exception as exc: logger.warning(f'sb6657 map-end push failed: {exc!r}')
         if finished and (not self._unloaded) and (token == self._score_token()) and self._monitor.disarm(reason='bo_end'):
@@ -2291,8 +2477,8 @@ class SB6657BarragePlugin(Star):
         pairs = list(self._enabled_optin_umos()) + [(gid, str(meta.get('umo') or '').strip()) for gid, meta in self._enabled_meme_optins()]
         for gid, umo in pairs:
             if not is_allowed_group_id(gid) or not is_allowed_umo(umo): continue
-            if umo and umo not in seen and (str(gid) not in self._card_optout):
-                seen.add(umo); out.append((gid, umo))
+            if umo and umo.rsplit(':', 1)[-1] == str(gid) and gid not in seen and (str(gid) not in self._card_optout):
+                seen.add(gid); out.append((gid, umo))
         return out
     def _load_card_optout(self) -> Dict[str, str]:
         try:
@@ -2332,12 +2518,15 @@ class SB6657BarragePlugin(Star):
         def _work() -> Optional[Path]:
             logo_a, logo_b, event_logo = self._team_logos(m); players = None
             if self._player_stats_enabled() and (not sample) and 'player_stats' in getattr(m, 'capabilities', ()):
-                players = self._bo3.map_players(team1=m.team1, team2=m.team2, start_ts=m.start_ts, map_name=ev.map_name, map_score=ev.map_score, map_no=ev.map_no)
+                players = m.raw.get('totals') if ev.kind == 'final' else m.raw.get('players', {}).get(ev.map_name.lower())
             foot = self._card_footnote(m, stamp=stamp, players=bool(players), sample=sample); tag = 'final' if ev.kind == 'final' else str(ev.map_index)
-            if ev.kind != 'final': nxt = None
+            if ev.kind != 'final' or not self._flag('series_next_match_enabled'): nxt = None
             elif next_match != 'lookup': nxt = next_match
             else: nxt = self._next_match_for(m)
-            path, _ = self._render_with_font(render_map_end_card, event=event, team_a=short_team(m.team1), team_b=short_team(m.team2), series=ev.series, map_name=ev.map_name, map_no=ev.map_no, map_score=ev.map_score, maps=ev.maps, next_map=ev.next_map, final=ev.kind == 'final', bo=f'BO{bo_n}' if bo_n else '', players=players, footnote=foot, out_path=self._data_dir / 'cards' / (f'preview_map_{tag}.png' if sample else f'map_end_{ev.match_id}_{tag}.png'), event_logo=event_logo, logo_a=logo_a, logo_b=logo_b, next_match=nxt, series_winner=short_team(m.winner) if getattr(m, 'winner', '') else '', danmaku_highlight=self._series_danmaku_highlight() if ev.kind == 'final' else '')
+            if players and m.source=='dual':
+                target = self._data_dir / 'cards' / f'map_end_{ev.match_id.replace(":", "_")}_{tag}.png'
+                return self._render_with_font(render_board, m, players, ev.kind, target, (logo_a, logo_b), ev=ev, nxt=nxt, highlight=self._series_danmaku_highlight() if ev.kind=='final' else '')
+            path, _ = self._render_with_font(render_map_end_card, event=event, team_a=short_team(m.team1), team_b=short_team(m.team2), series=ev.series, map_name=ev.map_name, map_no=ev.map_no, map_score=ev.map_score, maps=ev.maps, next_map=ev.next_map, final=ev.kind == 'final', bo=f'BO{bo_n}' if bo_n else '', players=players, footnote=foot, out_path=self._data_dir / 'cards' / (f'preview_map_{tag}.png' if sample else f'map_end_{ev.match_id.replace(":", "_")}_{tag}.png'), event_logo=event_logo, logo_a=logo_a, logo_b=logo_b, next_match=nxt, series_winner=short_team(m.winner) if getattr(m, 'winner', '') else '', danmaku_highlight=self._series_danmaku_highlight() if ev.kind == 'final' else '')
             return path
         return await asyncio.to_thread(_work)
     def _map_event_text(self, m: ExternalMatch, ev: MapEvent) -> str:
@@ -2348,7 +2537,9 @@ class SB6657BarragePlugin(Star):
             line += f' · {ev.map_name} {ra}:{rb}'
         return self._source_note(line, m)
     async def _settle_finished_predictions(self, m: ExternalMatch, series: tuple) -> None:
-        if not self._panda_output_allowed(m): return
+        if not self._prediction_enabled(): return
+        if m.source == "dual" and not self._series_finished(m): return
+        if not self._score_output_allowed(m): return
         try:
             self._predictions.close_window(m.match_id); task = self._prediction_close_tasks.pop(str(m.match_id or ''), None)
             if task is not None and (not task.done()): task.cancel()
@@ -2363,19 +2554,20 @@ class SB6657BarragePlugin(Star):
         except Exception as exc:
             logger.warning(f'sb6657 竞猜自动结算失败: {exc!r}')
             return
-        if not announcements or not self._map_end_push_enabled(): return
+        notice = self.config.get('prediction_settlement_notice', 'follow')
+        if not announcements or notice not in ('follow', 'on'): return
         for gid, umo in self._map_card_targets():
+            if notice == 'follow' and not accepts_result(self, gid, 'final'): continue
             if gid not in announcements or not is_allowed_group_id(gid) or (not is_allowed_umo(umo)): continue
             try:
                 await self._push.submit(umo, 'prediction', prio=PRIO_CARD, text=self._source_note(announcements[gid], m))
             except Exception as exc: logger.warning(f'sb6657 竞猜结算通知失败: {exc!r}')
     async def _push_map_event(self, m: ExternalMatch, ev: MapEvent) -> int:
-        if not self._panda_output_allowed(m): return 0
+        if not self._score_output_allowed(m): return 0
         if ev.kind == 'final': await self._settle_finished_predictions(m, ev.series)
         if not self._map_end_push_enabled(): return 0
-        targets = self._map_card_targets()
-        if ev.kind != 'final':
-            targets = [(gid, umo) for gid, umo in targets if self._group_mode(gid) == 'high']
+        targets = [(gid, umo) for gid, umo in self._map_card_targets()
+                   if accepts_result(self, gid, ev.kind)]
         if not targets: return 0
         path: Optional[Path] = None
         try:
@@ -2399,7 +2591,7 @@ class SB6657BarragePlugin(Star):
         if arg:
             pool = live + upcoming
             existing = {m.match_id for m in pool}
-            if self._score.provider.name == 'pandascore':
+            if self._score.provider.name == 'dual':
                 pool += [m for m in await self._schedule_matches() if m.match_id not in existing and m.status == 'completed']
             hits = find_by_text(arg, pool); hits.sort(key=lambda m: (m.status != 'live', m.status != 'upcoming', -(m.start_ts or 0)))
             if not hits: return None
@@ -2430,10 +2622,9 @@ class SB6657BarragePlugin(Star):
         updated = getattr(self._score, 'updated_ts', 0.0) or getattr(self._score.provider, 'updated_ts', 0.0) or 0.0
         return datetime.fromtimestamp(updated, TZ_SHANGHAI).strftime('%H:%M') if updated else ''
     def _card_footnote(self, m: Optional[ExternalMatch]=None, *, stamp: str='', players: bool=False, sample: bool=False) -> str:
-        stamp = stamp or self._score_stamp(); bits: List[str] = []; src = (getattr(m, 'source', '') or '').strip().lower() if m is not None else ''
+        stamp = (getattr(m,'raw',{}) or {}).get('observed','')[11:16] or stamp or self._score_stamp(); bits: List[str] = []; src = (getattr(m, 'source', '') or '').strip().lower() if m is not None else ''
         if sample or src == 'sample': bits.append('示例数据')
-        elif src == 'pandascore': bits.append('Source: PandaScore')
-        elif src == 'liquipedia': bits.append('Source: Liquipedia')
+        elif src == 'dual': bits.append(m.raw.get('origin','5EPlay + 完美电竞'))
         elif src: bits.append(src)
         if m is not None and getattr(m, 'stale', False): bits.append('缓存 · 更新暂不可用')
         if stamp: bits.append(stamp)
@@ -2476,6 +2667,10 @@ class SB6657BarragePlugin(Star):
         event = cn_event_label(m.event or '') or (m.event or '') if sample else await self._event_label(m)
         def _work() -> Optional[Path]:
             logo_a, logo_b, event_logo = self._team_logos(m)
+            if not banner and not sample and m.source=='dual' and self._player_stats_enabled():
+                table = m.raw.get('totals') if m.status=='completed' else m.raw.get('players',{}).get(m.current_map.lower())
+                if table:
+                    return self._render_with_font(render_board,m,table,'final' if m.status=='completed' else 'live',out_path,(logo_a,logo_b),banner=banner)
             path, _ = self._render_with_font(render_hltv_style_card, title=vs_text(m), team_a=short_team(m.team1), team_b=short_team(m.team2), score=score_label, event=event, bo=f'BO{m.best_of}' if m.best_of else '', footnote=footnote, out_path=out_path, status=m.status, start_label=start_label, maps=m.maps if m.status in ('live', 'completed') else None, winner=short_team(m.winner) if getattr(m, 'winner', '') else '', logo_a=logo_a, logo_b=logo_b, event_logo=event_logo, banner=banner, veto=tuple((getattr(m, 'raw', None) or {}).get('veto') or ()))
             return path
         return await asyncio.to_thread(_work)
@@ -2494,11 +2689,13 @@ class SB6657BarragePlugin(Star):
             m = await self._resolve_card_match(arg)
         except Exception as exc:
             logger.warning(f'sb6657 赛况查询失败: {exc!r}'); m = None
-        if m is not None and not self._panda_output_allowed(m):
+        if m is not None and not self._score_output_allowed(m):
             self._last_card_image = None
             return ImageReply(None, self._score_unavailable_text())
         if m is None:
             self._last_card_image = None
+            if self._score.last_error and not self._score.last_matches:
+                return ImageReply(None, '赛事源暂不可用，请稍后重试。')
             return ImageReply(None, '暂无进行中的比赛。' if not (arg or '').strip() else f'没有找到「{arg.strip()}」的比赛。')
         path_obj = None
         try:
@@ -2521,26 +2718,46 @@ class SB6657BarragePlugin(Star):
         return {}
     def _save_watch_cards(self) -> None:
         try:
-            if len(self._watch_cards_sent) > 30:
-                keep = sorted(self._watch_cards_sent.items(), key=lambda kv: kv[1])[-30:]; self._watch_cards_sent = dict(keep)
+            if len(self._watch_cards_sent) > 512:
+                keep = sorted(self._watch_cards_sent.items(), key=lambda kv: kv[1])[-512:]; self._watch_cards_sent = dict(keep)
             self._watch_card_path.parent.mkdir(parents=True, exist_ok=True)
             atomic_write_json(self._watch_card_path, {'sent': self._watch_cards_sent})
         except Exception: pass
+    def _watch_eligible(self, mid, gid):
+        if not mid or not self._monitor.active or self._monitor.external_match_id != mid:
+            return False
+        bound = self._score.bound
+        if (not bound or bound.match_id != mid or bound.status != "live" or bound.stale
+                or (bound.source == "dual" and bound.raw.get("mode") != "dual")):
+            return False
+        return (delivery.watch_allowed(self, gid)
+                and all(key not in self._watch_cards_sent for key in (mid, f"{mid}:live", f"{mid}:live:{gid}")))
+
     async def _push_watch_card(self, m: ExternalMatch) -> int:
-        if not self._panda_output_allowed(m): return 0
-        if not self._flag('watch_card_push_enabled'): return 0
-        status = (m.status or 'live').strip() or 'live'; key = f'{m.match_id}:{status}'
-        if key in self._watch_cards_sent or (status == 'live' and m.match_id in self._watch_cards_sent): return 0
-        targets = self._map_card_targets()
-        if not targets: return 0
-        self._watch_cards_sent[key] = time.time(); self._save_watch_cards(); banner = f'玩机器在看：{vs_text(m)}'; path: Optional[Path] = None
-        try:
-            path = await self._render_series_card(m, self._data_dir / 'cards' / f'watch_{m.match_id}.png', banner=banner)
-        except Exception as exc: logger.warning(f'sb6657 在看图卡渲染失败: {exc!r}')
-        chain = self._build_daily_top_image_chain(path) if path and Path(path).exists() else None; text = self._source_note(banner, m) if chain is None else ''
-        n = await self._push_many([umo for _gid, umo in targets], 'golive', PRIO_CARD, text=text, chain=chain)
-        logger.info(f'sb6657 watch card pushed {vs_text(m)} groups={n}')
-        return n
+        if not self._score_output_allowed(m) or m.status != "live" or m.stale:
+            return 0
+        if m.source == "dual" and m.raw.get("mode") != "dual":
+            return 0
+        mid = m.match_id
+        async with self._watch_card_lock:
+            targets = [(gid, umo) for gid, umo in self._map_card_targets()
+                       if self._watch_eligible(mid, gid) and not self._push.has_watch(umo, mid)
+                       and not self._quiet_mode.is_quiet(gid)]
+            if not targets: return 0
+            path = None
+            try:
+                path = await self._render_series_card(m, self._data_dir / "cards" / f"watch_{mid.replace(':', '_')}.png", banner="")
+            except Exception as exc:
+                logger.warning("sb6657 watch render failed: %r", exc)
+            chain = self._build_daily_top_image_chain(path) if path and Path(path).exists() else None
+            text = self._source_note(f"正在关注 {vs_text(m)}", m) if chain is None else ""
+            n = 0
+            for gid, umo in targets:
+                if not self._watch_eligible(mid, gid): continue
+                status = await self._push.submit(umo, "golive", prio=PRIO_CARD, text=text, chain=chain, match_id=mid)
+                if status == "queued": delivery.record_delivery(self, gid, "golive", "queued")
+                if status != "failed": n += 1
+            return n
     async def _help_card_reply(self, match: Optional[ExternalMatch]=None, *, out_name: str='help_card.png') -> ImageReply:
         m: Optional[ExternalMatch] = match
         if m is None:
@@ -2607,7 +2824,7 @@ class SB6657BarragePlugin(Star):
             else:
                 m, ev = preview_samples.sample_map_event(True); sample = True
             nxt_arg: Any = preview_samples.SAMPLE_NEXT if sample else 'lookup'
-            path = await self._render_map_event_card(m, ev, sample=sample, next_match=nxt_arg); note = f'{vs_text(m)}，含下一场'
+            path = await self._render_map_event_card(m, ev, sample=sample, next_match=nxt_arg); note = f'{vs_text(m)} · 系列赛战报'
         elif kind == 'help':
             m = live
             if m is None: m, sample = (preview_samples.sample_live_match(), True)
@@ -2616,7 +2833,7 @@ class SB6657BarragePlugin(Star):
             rows = self._build_schedule_rows()
             if not rows: rows, sample = (preview_samples.sample_schedule_rows(), True)
             watching_id = live.match_id if live is not None else preview_samples.SAMPLE_ID if sample else ''
-            out_p, _ = await asyncio.to_thread(self._render_with_font, render_schedule_card, rows, subtitle=('Source: PandaScore' if any(r.get('source')=='pandascore' for r in rows) else ''), watching_id=watching_id, out_path=cards / 'preview_schedule.png')
+            out_p, _ = await asyncio.to_thread(self._render_with_font, render_schedule_card, rows, subtitle='5EPlay + 完美电竞', watching_id=watching_id, out_path=cards / 'preview_schedule.png')
             path = out_p; note = f'共 {len(rows)} 场重点赛程'
         elif kind == 'recap':
             vel = self._danmaku_velocity_snapshot()
@@ -2667,8 +2884,8 @@ class SB6657BarragePlugin(Star):
         if umo and (not is_allowed_umo(umo)): return False
         if umo and hasattr(self.context, 'send_message'):
             try:
-                await self.context.send_message(umo, chain)
-                return True
+                if await self.context.send_message(umo, chain) is not False:
+                    return True
             except Exception as exc: logger.warning(f'sb6657 图卡 context.send_message 失败: {exc!r}')
         sender = getattr(event, 'send', None)
         if callable(sender):
@@ -2677,8 +2894,33 @@ class SB6657BarragePlugin(Star):
                 return True
             except Exception as exc: logger.warning(f'sb6657 图卡 event.send 失败: {exc!r}')
         return False
+    @staticmethod
+    def _bot_admin(event) -> bool:
+        try:
+            return event.is_admin() is True
+        except Exception:
+            return False
+
+    def _group_manager(self, event) -> bool:
+        if self._bot_admin(event):
+            return True
+        try:
+            raw = event.message_obj.raw_message
+            sender = _get_attr_or_key(raw, "sender")
+            return (str(_get_attr_or_key(raw, "group_id")) == str(self._extract_group_id(event))
+                    and str(_get_attr_or_key(sender, "user_id")) == str(event.get_sender_id())
+                    and str(event.get_sender_id()).isdigit()
+                    and _get_attr_or_key(sender, "role") in ("owner", "admin"))
+        except Exception:
+            return False
+
+    _GLOBAL_DENIED = "此操作影响所有订阅群，仅 AstrBot 管理员可用。"
+    _GROUP_DENIED = "请由本群群主、群管理员或 AstrBot 管理员操作。"
+
     async def _dispatch_onair_action(self, event, action: str, arg: Optional[str]) -> Optional[str]:
-        if action == 'list': return await self._cmd_live_list()
+        if action in ('confirm', 'clear', 'switch_text') and not self._bot_admin(event):
+            return self._GLOBAL_DENIED
+        if action == 'list': return await self._cmd_live_list(interactive=self._bot_admin(event))
         if action == 'confirm': return await self._cmd_switch(event, arg or '')
         if action == 'clear': return self._cmd_tonight_clear()
         if action == 'switch_text': return await self._cmd_switch(event, arg or '')
@@ -2689,9 +2931,10 @@ class SB6657BarragePlugin(Star):
     def _card_theme(self) -> str:
         t = self._cfg_str('card_theme', 'dark').strip().lower()
         return t if t in ('light', 'dark') else 'light'
-    def _prediction_enabled(self) -> bool: return bool(self.config.get('prediction_enabled', False))
-    def _team_watch_enabled(self) -> bool: return bool(self.config.get('team_watch_enabled', True))
+    def _prediction_enabled(self) -> bool: return str(self.config.get('prediction_enabled', False)).strip().lower() in ('true','1','yes','on')
+    def _team_watch_enabled(self) -> bool: return self._flag('team_watch_enabled')
     def _series_danmaku_highlight(self) -> str:
+        if not self._flag('series_highlight_enabled'): return ''
         try:
             vel = self._danmaku_velocity_snapshot()
         except Exception:
@@ -2704,19 +2947,25 @@ class SB6657BarragePlugin(Star):
         if top_txt: bits.append(f'热词「{top_txt[:18]}」')
         return ' · '.join(bits)
     def _danmaku_velocity_snapshot(self) -> Dict[str, Any]:
-        tr = getattr(self, '_active_danmaku_tracker', None)
-        if tr is not None and hasattr(tr, 'velocity_snapshot'):
-            try:
-                return tr.velocity_snapshot()
-            except Exception: pass
-        return {'msgs_per_min': 0, 'peak_msgs_per_min': 0, 'unique_senders_per_min': 0, 'hype_level': '平静', 'hype_code': 'calm', 'total_observed': 0, 'top_phrases': [], 'recent_emitted': []}
+        enabled = self._heat_enabled()
+        tr = getattr(self, "_active_danmaku_tracker", None) if enabled else None
+        connected = bool(tr is not None and self._heat_connected)
+        state = getattr(self, "_heat_state", "checking") if enabled else "disabled"
+        if connected:
+            state = "live" if tr.total_observed else "waiting"
+        data = tr.velocity_snapshot() if tr is not None else dict(
+            msgs_per_min=0, peak_msgs_per_min=0, unique_senders_per_min=0, hype_level="平静",
+            hype_code="calm", total_observed=0, top_phrases=[], recent_emitted=[])
+        data.update(state=state, connected=connected,
+                    last_message_at=int(self._heat_last) if tr else 0)
+        return data
     def _build_schedule_rows(self) -> List[Dict[str, Any]]:
         rows_out: List[Dict[str, Any]] = []
         try:
             cached = list(getattr(self._score, 'last_matches', None) or [])
         except Exception: cached = []
         for m in cached:
-            if not self._panda_output_allowed(m): continue
+            if not self._score_output_allowed(m): continue
             st = str(getattr(m, 'status', '') or '').lower()
             if st not in ('live', 'upcoming'): continue
             sc = ''
@@ -2728,10 +2977,10 @@ class SB6657BarragePlugin(Star):
                 except Exception: t_lbl = ''
             tier = ''
             try:
-                prof = event_tiers.classify_event(getattr(m, 'event', '') or ''); tier = str(getattr(prof, 'tier', '') or '')
+                prof = lookup_event(getattr(m, 'event', '') or ''); tier = str(getattr(prof, 'tier', '') or '')
             except Exception: tier = ''
             bo_v = getattr(m, 'best_of', None)
-            rows_out.append({'source': str(getattr(m, 'source', '') or ''), 'match_id': str(getattr(m, 'match_id', '') or ''), 'team1': str(getattr(m, 'team1', '') or 'TBD'), 'team2': str(getattr(m, 'team2', '') or 'TBD'), 'score': sc, 'status': st, 'time_label': t_lbl, 'bo': f'BO{bo_v}' if bo_v else '', 'tier': tier if tier in ('S', 'A+', 'A') else '', 'event': cn_event_label(str(getattr(m, 'event', '') or '')) + (' · 缓存' if getattr(m, 'stale', False) else '')})
+            rows_out.append({'source': str(getattr(m, 'source', '') or ''), 'match_id': str(getattr(m, 'match_id', '') or ''), 'team1': str(getattr(m, 'team1', '') or 'TBD'), 'team2': str(getattr(m, 'team2', '') or 'TBD'), 'score': sc, 'status': st, 'time_label': t_lbl, 'bo': f'BO{bo_v}' if bo_v else '', 'tier': tier if tier in ('S+', 'S', 'A+', 'A') else '', 'event': cn_event_label(str(getattr(m, 'event', '') or '')) + (' · 缓存' if getattr(m, 'stale', False) else '')})
         rows_out.sort(key=lambda r: (0 if r['status'] == 'live' else 1, r['time_label'] or '99:99'))
         return rows_out[:8]
     async def _cmd_schedule_card(self):
@@ -2742,12 +2991,12 @@ class SB6657BarragePlugin(Star):
         rows = self._build_schedule_rows()
         if not rows: return '当前未取得赛程；请稍后重试。'
         watching_id = str(getattr(self._monitor, 'external_match_id', '') or '')
-        cache_key = self._card_cache.fingerprint('schedule', {'rows': rows, 'w': watching_id, 'f': self._cfg_str('cjk_font_path', '')})
+        cache_key = self._card_cache.fingerprint('schedule', {'rows': rows, 'w': watching_id, 'f': self._cfg_str('cjk_font_path', ''),'palette':self._cfg_str('match_palette','cobalt')})
         cached = self._card_cache.get(cache_key)
         if cached is not None: return ImageReply(cached[0], cached[1])
         out_path = self._request_card_path('schedule')
         try:
-            path, text = await asyncio.to_thread(self._render_with_font, render_schedule_card, rows, subtitle=('Source: PandaScore' if any(r.get('source')=='pandascore' for r in rows) else ''), watching_id=watching_id, out_path=out_path)
+            path, text = await asyncio.to_thread(self._render_with_font, render_schedule_card, rows, subtitle='5EPlay + 完美电竞', watching_id=watching_id, out_path=out_path)
             self._telemetry.inc('cards_rendered')
             if path and Path(path).exists(): self._card_cache.put(cache_key, Path(path), text)
             return ImageReply(Path(path) if path and Path(path).exists() else None, text)
@@ -2795,12 +3044,17 @@ class SB6657BarragePlugin(Star):
             logger.warning(f'sb6657 梗图渲染失败: {exc!r}')
             return text
     async def _cmd_recap_card(self):
-        vel = self._danmaku_velocity_snapshot(); live = None
+        vel = self._danmaku_velocity_snapshot()
+        if vel["state"] != "live":
+            return {"disabled": "尚未开启斗鱼弹幕热度统计。", "offline": "斗鱼未开播或正在轮播，弹幕统计休眠中。",
+                    "waiting": "斗鱼弹幕已连接，正在等待第一条弹幕。", "unavailable": "弹幕组件不可用，请检查 aiodouyu。"
+                   }.get(vel["state"], "正在检查斗鱼弹幕连接，暂时没有可用的实时读数。")
+        live = None
         try:
             live = await asyncio.wait_for(self._resolve_card_match(''), timeout=6.0)
         except Exception: live = None
         w_txt = f'玩机器在看：{vs_text(live)}' if live is not None else ''; cnt = self._telemetry.counters
-        cache_key = self._card_cache.fingerprint('recap', {'source':getattr(live,'source',''),'v': vel, 'w': w_txt, 'h': cnt.get('highlights_pushed', 0), 'p': cnt.get('pushes_sent', 0), 'f': self._cfg_str('cjk_font_path', '')})
+        cache_key = self._card_cache.fingerprint('recap', {'source':getattr(live,'source',''),'v': vel, 'w': w_txt, 'h': cnt.get('highlights_pushed', 0), 'p': cnt.get('pushes_sent', 0), 'f': self._cfg_str('cjk_font_path', ''),'palette':self._cfg_str('match_palette','cobalt')})
         cached = self._card_cache.get(cache_key)
         if cached is not None: return ImageReply(cached[0], cached[1])
         out_path = self._request_card_path('recap')
@@ -2818,15 +3072,24 @@ class SB6657BarragePlugin(Star):
             if isinstance(raw, dict): return {str(k): str(v) for k, v in raw.items() if str(v) in ('low', 'balanced', 'high')}
         except Exception: pass
         return {}
-    def _save_group_modes(self) -> None:
-        try:
-            atomic_write_json(self._group_modes_path, self._group_modes)
-        except Exception as exc: logger.warning(f'sb6657 保存群模式失败: {exc!r}')
     def _group_mode(self, gid: str) -> str:
-        m = self._group_modes.get(str(gid or '').strip())
-        if m in ('low', 'balanced', 'high'): return m
-        return detect_active_preset(self.config if isinstance(self.config, dict) else {})
-    def _group_is_high_mode(self, gid: str) -> bool: return self._group_mode(gid) == 'high' or self._prediction_enabled()
+        return delivery.mode_for(self, gid)
+
+    def _set_group_mode(self, gid: str, mode: str) -> str:
+        if not is_allowed_group_id(gid) or mode not in (*MODE_NAMES, "inherit"):
+            raise ValueError("无效的群号或模式")
+        updated = self._group_modes.copy()
+        if mode == "inherit":
+            updated.pop(gid, None)
+        else:
+            updated[gid] = mode
+        atomic_write_json(self._group_modes_path, updated)
+        self._group_modes = updated
+        if hasattr(self, "_highlight_wake"):
+            self._highlight_wake.set()
+        actual = MODE_NAMES[self._group_mode(gid)]
+        return f"本群跟随全局（{actual}）" if mode == "inherit" else f"本群单独使用{actual}模式"
+
     async def _react_ok_emoji(self, event) -> bool:
         gid = self._extract_group_id(event)
         if not gid or not is_allowed_group_id(gid): return False
@@ -2867,15 +3130,20 @@ class SB6657BarragePlugin(Star):
             except Exception as exc: logger.info(f'sb6657 贴表情 {name} 失败: {exc!r}')
         logger.warning('sb6657 贴表情 👌 失败：没有可用的 set_msg_emoji_like 调用路径')
         return False
-    async def _maybe_open_prediction_window(self, m: ExternalMatch, *, duration_sec: float=300.0) -> bool:
-        if m is None or not self._panda_output_allowed(m) or getattr(m, 'stale', False) or str(getattr(m, 'status', '') or '').lower() != 'live' or m.team1 in ('', 'TBD') or m.team2 in ('', 'TBD'): return False
+    async def _maybe_open_prediction_window(self, m: ExternalMatch, *, duration_sec: Optional[float]=None) -> bool:
+        if not self._prediction_enabled(): return False
+        if duration_sec is None:
+            duration_sec = 60.0 * max(1, min(30, self._cfg_int('prediction_window_minutes', 5)))
+        if m is None or (m.source == 'dual' and m.raw.get('mode') != 'dual') or not self._score_output_allowed(m) or getattr(m, 'stale', False) or str(getattr(m, 'status', '') or '').lower() != 'live' or m.team1 in ('', 'TBD') or m.team2 in ('', 'TBD'): return False
         self._migrate_optin_stores_if_needed()
-        high_targets = [(gid, self._normalize_umo(meta.get('umo'))) for gid, meta in (self._optin_groups or {}).items() if isinstance(meta, dict) and meta.get('enabled') and is_allowed_group_id(gid) and is_allowed_umo(meta.get('umo')) and self._group_is_high_mode(gid)]
+        high_targets = [(gid, self._normalize_umo(meta.get('umo'))) for gid, meta in (self._optin_groups or {}).items() if isinstance(meta, dict) and meta.get('enabled') and is_allowed_group_id(gid) and is_allowed_umo(meta.get('umo'))]
         if not high_targets: return False
         opened, _rec = self._predictions.open_window(match_id=m.match_id, team_a=m.team1, team_b=m.team2, event=cn_event_label(m.event) or m.event, duration_sec=duration_sec)
         if not opened: return False
         mins = max(1, int(round(duration_sec / 60.0))); ev_lbl = cn_event_label(m.event); head = f'【{ev_lbl}】' if ev_lbl else ''
-        msg = f'🎲 {head}本场竞猜开启（{mins} 分钟后封盘）\n1. {m.team1}  vs  2. {m.team2}\n直接回复 1 / 2 或队名外号即可参与，记票后贴 👌'
+        instruction = ('直接回复 1 / 2 或队名外号即可参与，记票后贴 👌'
+                       if self._flag('prediction_bare_reply') else '发送「6657 竞猜 1」或「6657 竞猜 2」参与')
+        msg = f'🎲 {head}本场竞猜开启（{mins} 分钟后封盘）\n1. {m.team1}  vs  2. {m.team2}\n{instruction}'
         for _gid, umo in high_targets: await self._push.submit(umo, 'prediction', prio=PRIO_CARD, text=msg)
         self._schedule_prediction_close(m, delay_sec=duration_sec)
         return True
@@ -2887,7 +3155,7 @@ class SB6657BarragePlugin(Star):
         out: List[Tuple[str, str]] = []
         for gid, meta in (self._optin_groups or {}).items():
             if not isinstance(meta, dict) or meta.get('enabled') is not True: continue
-            if not is_allowed_group_id(gid) or not self._group_is_high_mode(gid): continue
+            if not is_allowed_group_id(gid): continue
             umo = self._normalize_umo(meta.get('umo'))
             if is_allowed_umo(umo): out.append((str(gid), umo))
         return out
@@ -2904,7 +3172,18 @@ class SB6657BarragePlugin(Star):
         try:
             self._prediction_close_tasks[mid] = asyncio.create_task(_closer())
         except RuntimeError: pass
+    def _stop_predictions(self):
+        for task in self._prediction_close_tasks.values():
+            task.cancel()
+        self._prediction_close_tasks.clear()
+        now = time.time()
+        for mid, _ in self._predictions.pending_windows(now) + self._predictions.open_but_expired(now):
+            self._predictions.close_window(mid, now=now)
+
     def _restore_prediction_close_tasks(self) -> None:
+        if not self._prediction_enabled():
+            self._stop_predictions()
+            return
         try:
             now = time.time()
             for mid, rec in self._predictions.pending_windows(now):
@@ -2913,6 +3192,7 @@ class SB6657BarragePlugin(Star):
             for mid, _rec in self._predictions.open_but_expired(now): self._predictions.close_window(mid, now=now)
         except Exception as exc: logger.warning(f'sb6657 恢复竞猜封盘任务失败: {exc!r}')
     async def _sweep_expired_prediction_windows(self) -> int:
+        if not self._prediction_enabled(): return 0
         closed = 0
         for mid, rec in self._predictions.open_but_expired(time.time()):
             task = self._prediction_close_tasks.pop(mid, None)
@@ -2922,8 +3202,9 @@ class SB6657BarragePlugin(Star):
             except Exception as exc: logger.warning(f'sb6657 竞猜补封盘失败 {mid}: {exc!r}')
         return closed
     async def _close_prediction_window_and_push(self, match_id: str, team_a: str, team_b: str, event_label: str='', *, m: Any=None) -> int:
+        if not self._prediction_enabled(): return 0
         summaries = self._predictions.close_window(match_id)
-        if not self._panda_output_allowed(match_id=match_id): return 0
+        if not self._score_output_allowed(match_id=match_id): return 0
         if not summaries:
             if not self._prediction_close_notify_empty(): return 0
             label = cn_event_label(event_label) or event_label or 'CS2 群聊竞猜'; text = f'🎲【{label}】本场竞猜已封盘（0 人参与）。'
@@ -2952,9 +3233,8 @@ class SB6657BarragePlugin(Star):
             except Exception as exc: logger.warning(f'sb6657 封盘图卡发送失败: {exc!r}')
         return sent
     async def _cmd_predict(self, event, arg: str) -> str:
+        if not self._prediction_enabled(): return '竞猜已关闭。'
         if not self._score_available(): return self._score_unavailable_text()
-        gid_chk = self._extract_group_id(event) or ''
-        if not self._group_is_high_mode(gid_chk): return '本群当前非高频模式，竞猜默认仅在高频模式开启（发「6657 模式 高频」即可开启）。'
         gid = self._extract_group_id(event)
         if not gid: return '竞猜仅支持在群聊中使用。'
         live = None
@@ -2978,6 +3258,8 @@ class SB6657BarragePlugin(Star):
             return f"🎲 当前竞猜：{live.team1} vs {live.team2}\n本群支持率：{live.team1} {s['pct_a']}% ({s['count_a']}人) vs {live.team2} {s['pct_b']}% ({s['count_b']}人)"
         uid = str(getattr(event, 'get_sender_id', lambda: '')() or getattr(event, 'sender_id', '') or 'user')
         uname = str(getattr(event, 'get_sender_name', lambda: '')() or getattr(event, 'sender_name', '') or uid)
+        if not self._predictions.is_window_open(live.match_id):
+            return '本场竞猜尚未开启或已封盘，未记票。'
         _ok, msg = self._predictions.place_bet(group_id=gid, user_id=uid, user_name=uname, match_id=live.match_id, team_a=live.team1, team_b=live.team2, pick_text=arg, event=live.event)
         if _ok: await self._react_ok_emoji(event)
         return self._source_note(msg, live)
@@ -2996,6 +3278,7 @@ class SB6657BarragePlugin(Star):
         except Exception: hhmm = '--:--'
         return f'本场竞猜已于 {hhmm} 封盘，未记票。'
     def _cmd_predict_leaderboard(self, event) -> str:
+        if not self._prediction_enabled(): return '竞猜已关闭。'
         gid = self._extract_group_id(event)
         if not gid: return '毒奶榜仅支持在群聊中查看。'
         text = self._predictions.format_leaderboard(gid)
@@ -3025,7 +3308,7 @@ class SB6657BarragePlugin(Star):
             path, text = await asyncio.to_thread(self._render_with_font, render_welcome_card, group_enabled=enabled, preset_name=pname, watching_text=w_txt, out_path=out_path)
             self._telemetry.inc('cards_rendered')
             return ImageReply(Path(path) if path and Path(path).exists() else None, text)
-        except Exception: return '发 6657 开播提醒 开 一键启用，发 6657 赛况 查实时赛况，发 6657 help 看全部指令。'
+        except Exception: return '请群管理员发 6657 开播提醒 开，发 6657 赛况 查实时赛况，发 6657 help 看全部指令。'
     def _cmd_doctor(self, event) -> str:
         gid = self._extract_group_id(event) or ''
         return format_doctor_text(run_doctor(self, group_id=gid))
@@ -3036,29 +3319,18 @@ class SB6657BarragePlugin(Star):
         mins = parse_quiet_minutes(arg); _, msg = self._quiet_mode.mute(gid, mins)
         return msg
     def _cmd_preset_group(self, event, arg: str) -> str:
-        gid = self._extract_group_id(event)
-        if not self._is_test_group_event(event): return '场景模式切换仅支持在群聊中使用。'
-        pid = resolve_preset_id(arg)
-        if not pid:
-            cur = PRESETS.get(self._group_mode(gid), PRESETS['balanced'])['name']
-            return f'当前本群模式：{cur}\n• 6657 模式 低频 — 只发开播提醒 + 系列终局图卡\n• 6657 模式 均衡 — + 高频弹幕 + 本场看点 + 每日高位（推荐）\n• 6657 模式 高频 — + 开赛自动竞猜（5分钟免前缀直回贴 👌）+ 更灵敏弹幕'
-        spec = PRESETS[pid]; flags = spec['group_flags']; umo = self._extract_umo(event) or (self._optin_groups.get(gid) or {}).get('umo', '')
-        rec = self._optin_groups.setdefault(gid, {'umo': umo, 'enabled': True})
-        if umo: rec['umo'] = umo
-        rec['enabled'] = bool(flags['live_notify']); self._save_optin_groups()
-        mrec = self._meme_optin_groups.setdefault(gid, {'umo': umo, 'enabled': bool(flags['meme_push'])})
-        if umo: mrec['umo'] = umo
-        mrec['enabled'] = bool(flags['meme_push'])
-        if not flags['meme_push']: mrec['opted_out'] = True
-        else: mrec.pop('opted_out', None)
-        self._save_meme_optin_groups()
-        if flags['cards']: self._card_optout.pop(gid, None)
-        else: self._card_optout[gid] = 'preset'
-        self._save_card_optout()
-        if flags['daily_top']: self._daily_top_groups[gid] = {'umo': umo, 'enabled': True}
-        else: self._daily_top_groups.pop(gid, None)
-        self._save_daily_top_groups(); self._group_modes[gid] = pid; self._save_group_modes()
-        return f"本群已切换为【{spec['name']}】模式\n{spec['tagline']}"
+        gid = str(self._extract_group_id(event) or "")
+        if not self._is_test_group_event(event) or not is_allowed_group_id(gid):
+            return "模式切换仅支持群聊。"
+        mode = "inherit" if arg.strip().casefold() in INHERIT_ALIASES else resolve_preset_id(arg)
+        if not mode:
+            source = "单独设置" if gid in self._group_modes else "跟随全局"
+            return f"本群{source}（{MODE_NAMES[self._group_mode(gid)]}）\n6657 模式 跟随全局 / 低频 / 均衡 / 高频"
+        msg = self._set_group_mode(gid, mode)
+        if not any(g == gid for g, _ in self._map_card_targets()):
+            return msg + "。当前未订阅图卡，切换模式不会自动订阅。"
+        result = {'map': '每张地图', 'series': '仅终局', 'off': '关闭'}[resolve_frequency(self, gid)]
+        return f"{msg}。赛果推送为{result}。"
     def _cmd_add_alias(self, arg: str) -> str:
         parts = (arg or '').strip().split(None, 1)
         if len(parts) < 2: return '用法：6657 加外号 <战队名> <外号>（例：6657 加外号 Vitality 蜜蜂哥）'
@@ -3070,7 +3342,7 @@ class SB6657BarragePlugin(Star):
         if not self._team_watch_enabled() or not hasattr(self, '_team_watch'): return 0
         self._migrate_optin_stores_if_needed(); sent_n = 0
         for m in matches or []:
-            if not self._panda_output_allowed(m) or str(getattr(m, 'status', '') or '').lower() != 'live': continue
+            if not self._score_output_allowed(m) or str(getattr(m, 'status', '') or '').lower() != 'live': continue
             mid = str(getattr(m, 'match_id', '') or ''); ta = str(getattr(m, 'team1', '') or ''); tb = str(getattr(m, 'team2', '') or '')
             hits = self._team_watch.matching_groups_for_match(mid, ta, tb)
             for gid, matched_teams in hits:
@@ -3092,7 +3364,7 @@ class SB6657BarragePlugin(Star):
             hits = [m for m in cached if canon.casefold() in (str(m.team1).casefold(), str(m.team2).casefold()) or raw.casefold() in (str(m.team1).casefold(), str(m.team2).casefold())]
             if hits:
                 m0 = hits[0]
-                if self._panda_output_allowed(m0): lines.append(self._source_note(f'近期赛程：{m0.team1} vs {m0.team2}（{m0.status} · {cn_event_label(m0.event)}）', m0))
+                if self._score_output_allowed(m0): lines.append(self._source_note(f'近期赛程：{m0.team1} vs {m0.team2}（{m0.status} · {cn_event_label(m0.event)}）', m0))
             else: lines.append('近期赛程：当前缓存赛程中暂无对局')
         except Exception: pass
         return '\n'.join(lines)
@@ -3102,14 +3374,25 @@ class SB6657BarragePlugin(Star):
         if not cmd: return await self._help_card_reply()
         if cmd == 'help': return self._build_help_text(tags_map)
         if cmd in ('监控状态', '监控'): return self._cmd_monitor_status()
-        if cmd in ('监控开', '监控开启', '开始监控'): return self._cmd_monitor_on()
-        if cmd in ('监控停', '监控关', '停止监控', '监控关闭'): return self._cmd_monitor_off()
+        if cmd in ('监控开', '监控开启', '开始监控'):
+            if not self._bot_admin(event): return self._GLOBAL_DENIED
+            return self._cmd_monitor_on()
+        if cmd in ('监控停', '监控关', '停止监控', '监控关闭'):
+            if not self._bot_admin(event): return self._GLOBAL_DENIED
+            return self._cmd_monitor_off()
         if cmd in ('比分', '外部比分', 'score', '赛况', '卡片') or cmd.startswith(('赛况 ', '卡片 ', '比分 ')):
             arg = cmd.split(None, 1)[1].strip() if ' ' in cmd else ''
             return await self._match_card_reply(arg, group_id=self._extract_group_id(event) or '')
-        if cmd == '换' or cmd.startswith('换 '): return await self._cmd_switch(event, cmd[1:].strip())
-        if cmd in ('没看比赛', '没播比赛', '暂停盯场', '今日没看比赛'): return self._cmd_no_match_today(event)
-        if cmd in ('自动匹配', '恢复自动匹配', '自动盯场'): return self._cmd_auto_match_resume()
+        if cmd == '换': return await self._cmd_live_list(interactive=self._bot_admin(event))
+        if cmd.startswith('换 '):
+            if not self._bot_admin(event): return self._GLOBAL_DENIED
+            return await self._cmd_switch(event, cmd[1:].strip())
+        if cmd in ('没看比赛', '没播比赛', '暂停盯场', '今日没看比赛'):
+            if not self._bot_admin(event): return self._GLOBAL_DENIED
+            return self._cmd_no_match_today(event)
+        if cmd in ('自动匹配', '恢复自动匹配', '自动盯场'):
+            if not self._bot_admin(event): return self._GLOBAL_DENIED
+            return self._cmd_auto_match_resume()
         if cmd in ('赛程', '今晚赛程', '今日赛程', '赛程卡', '列表'): return await self._cmd_schedule_card()
         if cmd == '梗图' or cmd.startswith('梗图 '): return await self._cmd_meme_card(cmd[len('梗图'):].strip())
         if cmd in ('战报', '热度', '热词', '弹幕热度', '弹幕热词'): return await self._cmd_recap_card()
@@ -3119,39 +3402,62 @@ class SB6657BarragePlugin(Star):
             return await self._cmd_predict(event, arg)
         if cmd.startswith(('关注队伍 ', '订阅队伍 ', '关注 ')) or cmd in ('关注队伍', '订阅队伍'):
             arg = cmd.split(None, 1)[1].strip() if ' ' in cmd else ''
+            if not self._group_manager(event): return self._GROUP_DENIED
             return self._cmd_team_watch(event, 'add', arg)
         if cmd.startswith(('取消关注 ', '取消订阅 ', '取关 ')) or cmd in ('取消关注', '取消订阅', '取关'):
             arg = cmd.split(None, 1)[1].strip() if ' ' in cmd else ''
+            if not self._group_manager(event): return self._GROUP_DENIED
             return self._cmd_team_watch(event, 'remove', arg)
         if cmd in ('关注列表', '我的主队', '关注'): return self._cmd_team_watch(event, 'list', '')
         if cmd == '查队' or cmd.startswith('查队 '): return self._cmd_team_info(cmd[len('查队'):].strip())
         if cmd in ('新手', '怎么用', '教程', '指南', '菜单', '上手', 'start'): return await self._cmd_welcome_card(event)
-        if cmd in ('体检', '诊断', '自检', 'doctor'): return self._cmd_doctor(event)
-        if cmd in ('解除静音', '取消静音', '恢复推送', '取消勿扰'): return self._cmd_quiet(event, '', unmute=True)
+        if cmd in ('体检', '诊断', '自检', 'doctor'):
+            if not self._bot_admin(event): return self._GLOBAL_DENIED
+            return self._cmd_doctor(event)
+        if cmd in ('解除静音', '取消静音', '恢复推送', '取消勿扰'):
+            if not self._group_manager(event): return self._GROUP_DENIED
+            return self._cmd_quiet(event, '', unmute=True)
         if cmd in ('静音', '勿扰') or cmd.startswith(('静音 ', '勿扰 ')):
             arg = cmd.split(None, 1)[1].strip() if ' ' in cmd else ''
+            if not self._group_manager(event): return self._GROUP_DENIED
             return self._cmd_quiet(event, arg, unmute=False)
-        if cmd == '模式' or cmd.startswith('模式 '): return self._cmd_preset_group(event, cmd[len('模式'):].strip())
-        if cmd == '加外号' or cmd.startswith('加外号 '): return self._cmd_add_alias(cmd[len('加外号'):].strip())
+        if cmd == '模式': return self._cmd_preset_group(event, '')
+        if cmd.startswith('模式 '):
+            if not self._group_manager(event): return self._GROUP_DENIED
+            return self._cmd_preset_group(event, cmd[len('模式'):].strip())
+        if cmd == '加外号' or cmd.startswith('加外号 '):
+            if not self._bot_admin(event): return self._GLOBAL_DENIED
+            return self._cmd_add_alias(cmd[len('加外号'):].strip())
         if cmd == '推梗' or cmd.startswith('推梗 '):
             arg = cmd[len('推梗'):].strip()
-            if arg in ('开', '开启', 'on', 'enable', '1'): return self._cmd_meme_toggle(event, True)
-            if arg in ('关', '关闭', 'off', 'disable', '0'): return self._cmd_meme_toggle(event, False)
+            if arg in ('开', '开启', 'on', 'enable', '1'):
+                if not self._group_manager(event): return self._GROUP_DENIED
+                return self._cmd_meme_toggle(event, True)
+            if arg in ('关', '关闭', 'off', 'disable', '0'):
+                if not self._group_manager(event): return self._GROUP_DENIED
+                return self._cmd_meme_toggle(event, False)
             if arg == '状态' or arg.startswith('状态'): return self._cmd_meme_status(event)
             if arg.startswith('赛事'):
                 sub = arg[len('赛事'):].strip()
+                if not self._group_manager(event): return self._GROUP_DENIED
                 return await self._cmd_meme_bind_match(event, sub)
             return '用法：6657 推梗 开/关'
         if cmd in ('当前在播', '在播什么', '在播'): return await self._cmd_whats_on()
-        if cmd in ('直播列表', 'live', 'Live', 'LIVE', '赛事列表', '当前赛事') or cmd.startswith('直播列表 '): return await self._cmd_live_list()
-        if cmd in ('取消在播', '换播', '清钉', '清除在播', '在播取消'): return self._cmd_tonight_clear()
+        if cmd in ('直播列表', 'live', 'Live', 'LIVE', '赛事列表', '当前赛事') or cmd.startswith('直播列表 '): return await self._cmd_live_list(interactive=self._bot_admin(event))
+        if cmd in ('取消在播', '换播', '清钉', '清除在播', '在播取消'):
+            if not self._bot_admin(event): return self._GLOBAL_DENIED
+            return self._cmd_tonight_clear()
         if cmd == '确认' or cmd.startswith('确认 ') or cmd == '在播确认' or cmd.startswith('在播确认 '):
             arg = cmd[len('在播确认'):].strip() if cmd.startswith('在播确认') else cmd[len('确认'):].strip()
+            if not self._bot_admin(event): return self._GLOBAL_DENIED
             return await self._cmd_switch(event, arg)
         if cmd == '今晚播' or cmd.startswith('今晚播 ') or cmd == '在播设' or cmd.startswith('在播设 '):
             arg = cmd[len('在播设'):].strip() if cmd.startswith('在播设') else cmd[len('今晚播'):].strip()
-            if arg in ('清', '取消', '清除', '关', 'off', 'clear', 'reset'): return self._cmd_tonight_clear()
+            if arg in ('清', '取消', '清除', '关', 'off', 'clear', 'reset'):
+                if not self._bot_admin(event): return self._GLOBAL_DENIED
+                return self._cmd_tonight_clear()
             if not arg: return await self._cmd_whats_on()
+            if not self._bot_admin(event): return self._GLOBAL_DENIED
             return await self._cmd_switch(event, arg)
         nl = None if cmd.isdigit() or len(cmd) == 1 else parse_onair_nl(cmd)
         if nl:
@@ -3160,8 +3466,12 @@ class SB6657BarragePlugin(Star):
         if cmd in ('开播状态', '开播'): return await self._cmd_live_status()
         if cmd == '开播提醒' or cmd.startswith('开播提醒 '):
             arg = cmd[len('开播提醒'):].strip()
-            if arg in ('开', '开启', 'on', 'enable', '1'): return await self._cmd_live_notify_toggle(event, True)
-            if arg in ('关', '关闭', 'off', 'disable', '0'): return await self._cmd_live_notify_toggle(event, False)
+            if arg in ('开', '开启', 'on', 'enable', '1'):
+                if not self._group_manager(event): return self._GROUP_DENIED
+                return await self._cmd_live_notify_toggle(event, True)
+            if arg in ('关', '关闭', 'off', 'disable', '0'):
+                if not self._group_manager(event): return self._GROUP_DENIED
+                return await self._cmd_live_notify_toggle(event, False)
             gid = self._extract_group_id(event); enabled = bool(gid and (self._optin_groups.get(gid) or {}).get('enabled'))
             return f"本群开播提醒：{('已开启' if enabled else '未开启')}（6657 开播提醒 开/关）"
         if cmd == '大赛': return await self._cmd_match_list()
@@ -3227,20 +3537,21 @@ class SB6657BarragePlugin(Star):
                     break
             cleaned = CQ_ANY_RE.sub('', text or raw or '').strip()
             has_reply = isinstance(raw, str) and ('[CQ:reply' in raw or 'reply' in raw[:80].lower())
-            if self._onair_awaiting() and is_short_onair_utterance(cleaned) and (has_reply or len(cleaned) <= 24):
+            if self._onair_awaiting() and self._bot_admin(event) and is_short_onair_utterance(cleaned) and (has_reply or len(cleaned) <= 24):
                 cmd = cleaned; bare_nl = True
             else:
                 gid_now = self._extract_group_id(event)
-                if gid_now and self._group_is_high_mode(gid_now):
+                if (gid_now and self._prediction_enabled() and self._flag('prediction_bare_reply')
+                        and (self._optin_groups.get(gid_now) or {}).get('enabled') is True):
                     active = self._predictions.active_open_match()
-                    if active and self._panda_output_allowed(match_id=active[0]):
+                    if active and self._score_output_allowed(match_id=active[0]):
                         uid = str(getattr(event, 'get_sender_id', lambda: '')() or getattr(event, 'sender_id', '') or '')
                         uname = str(getattr(event, 'get_sender_name', lambda: '')() or getattr(event, 'sender_name', '') or uid)
                         hit = self._predictions.try_prefix_free_bet(group_id=gid_now, user_id=uid, user_name=uname, raw_text=cleaned)
                         if hit: await self._react_ok_emoji(event)
                         return
                     late = self._predictions.last_closed_match(now=time.time(), within_sec=1800)
-                    if late and self._panda_output_allowed(match_id=late[0]) and self._looks_like_closed_pick(cleaned, str(late[1].get('team_a') or ''), str(late[1].get('team_b') or '')):
+                    if late and self._score_output_allowed(match_id=late[0]) and self._looks_like_closed_pick(cleaned, str(late[1].get('team_a') or ''), str(late[1].get('team_b') or '')):
                         event.stop_event()
                         async for r in self._reply(event, self._source_note(self._closed_pick_reply(late[1]), match_id=late[0])):
                             yield r

@@ -111,7 +111,7 @@
     "description": "开播提醒文案模板",
     "type": "string",
     "hint": "可用占位符 {url} {room_name} {owner} {short_id} {rid} {platform} {douyu_url} {douyin_url}",
-    "default": "玩机器在{platform}开播了：{url}\n标题：{room_name}"
+    "default": "玩机器开播了。"
   },
   "tonight_override_ttl_sec": {
     "description": "手动换场后保持多久（秒）",
@@ -213,7 +213,7 @@
     "description": "下播提醒文案模板",
     "type": "string",
     "hint": "可用占位符 {url} {room_name} {owner} {short_id} {rid} {platform} {douyu_url} {douyin_url}",
-    "default": "玩机器下播了（{platform}）：{url}"
+    "default": "玩机器下播了。"
   },
   "highlight_poll_sec": {
     "description": "看点监听待机重试间隔（秒）；已连接时走弹幕，不再 HTTP 轮询看点",
@@ -236,19 +236,54 @@
   "external_score_enabled": {
     "description": "赛程与终局数据总开关",
     "type": "bool",
-    "hint": "默认开启；未填 PandaScore Key 时自动使用免 Key 的 Liquipedia。",
+    "hint": "5EPlay + 完美电竞，免 Key。双源确认后才自动推送赛果与结算。",
     "default": true
+  },
+  "global_push_mode": {
+    "description": "全局推送模式",
+    "type": "string",
+    "default": "legacy",
+    "options": [
+      "legacy",
+      "low",
+      "balanced",
+      "high"
+    ],
+    "hint": "legacy 在升级时识别旧配置，新安装默认均衡。low 低频，balanced 均衡，high 高频。群可以单独指定，所有模式都尊重订阅、功能开关和静音。"
   },
   "map_end_push_enabled": {
-    "description": "比赛结束自动发赛果图卡",
+    "description": "赛果推送总开关",
     "type": "bool",
-    "hint": "地图结束与系列赛结束自动发送图卡（Liquipedia 支持单图比分与图终卡，PandaScore 免费档仅含系列赛终局）。",
+    "hint": "关闭后不自动发送单图卡和系列战报。手动查询仍可用。",
     "default": true
   },
-  "watch_card_push_enabled": {
-    "description": "开播预测到比赛后自动发「玩机器在看」图卡",
+  "result_frequency": {
+    "description": "赛果推送频率",
+    "type": "string",
+    "default": "follow",
+    "hint": "跟随群模式、仅发终局或逐图发送。单独设置的群模式和群赛果频率优先。最后一图只发系列战报。",
+    "options": [
+      "follow",
+      "series",
+      "map"
+    ]
+  },
+  "series_highlight_enabled": {
+    "description": "终局卡附弹幕高光",
     "type": "bool",
-    "hint": "默认 true；发给开了开播提醒或推梗的群，每场比赛只发一次",
+    "default": true,
+    "hint": "有高光数据时显示。不会开启弹幕采集。"
+  },
+  "series_next_match_enabled": {
+    "description": "终局卡附下一场预告",
+    "type": "bool",
+    "default": true,
+    "hint": "有可用后续赛程时显示。"
+  },
+  "watch_card_push_enabled": {
+    "description": "自动发送首张赛况卡",
+    "type": "bool",
+    "hint": "高频群锁定进行中的比赛且双源确认后，每个群每场发送一次。手动查询不触发订阅。",
     "default": true
   },
   "player_stats_enabled": {
@@ -260,12 +295,10 @@
   "external_score_provider": {
     "description": "赛事数据来源",
     "type": "string",
-    "hint": "auto（有 PandaScore Key 用 PandaScore，否则自动用免 Key 的 Liquipedia）；liquipedia / pandascore / none。",
+    "hint": "5EPlay + 完美电竞，免 Key。双源确认后才自动推送赛果与结算。",
     "default": "auto",
     "options": [
       "auto",
-      "liquipedia",
-      "pandascore",
       "none"
     ]
   },
@@ -296,14 +329,41 @@
   "card_theme": {
     "description": "今日高位与单条梗卡主题（light / dark）",
     "type": "string",
-    "hint": "默认 light（浅色编辑风）；设为 dark 切换为 CS2 暗黑转播风",
-    "default": "dark"
+    "hint": "默认 dark，light 使用纸张浅色版。",
+    "default": "dark",
+    "options": [
+      "light",
+      "dark"
+    ]
   },
   "prediction_enabled": {
-    "description": "开赛自动竞猜总开关（高频模式默认开启）",
+    "description": "胜负竞猜（独立开关）",
     "type": "bool",
-    "hint": "默认 false；切到「高频」模式自动开启：开赛 5 分钟内免前缀回复 1/2 或队名即可押注并贴 👌，封盘自动出图",
+    "hint": "默认关闭，所有频率模式均可单独开启。关闭时停止开盘、记票、封盘推送与结算，保留历史记录。",
     "default": false
+  },
+  "prediction_window_minutes": {
+    "description": "竞猜窗口（分钟）",
+    "type": "int",
+    "default": 5,
+    "hint": "1–30 分钟。仅影响下一次开盘。"
+  },
+  "prediction_bare_reply": {
+    "description": "允许免前缀竞猜",
+    "type": "bool",
+    "default": true,
+    "hint": "关闭时只通过 6657 竞猜 1 等指令参与。"
+  },
+  "prediction_settlement_notice": {
+    "description": "竞猜结算通知",
+    "type": "string",
+    "default": "follow",
+    "hint": "follow 跟随赛果推送，on 独立发送，off 仅记入战绩。仅限有投票且允许接收图卡的群。",
+    "options": [
+      "follow",
+      "on",
+      "off"
+    ]
   },
   "team_watch_enabled": {
     "description": "群聊主队关注与开赛提醒总开关",
@@ -317,10 +377,36 @@
     "hint": "关闭后，无人投票的竞猜封盘将完全静默",
     "default": true
   },
-  "pandascore_api_key": {
-    "description": "PandaScore API Key（可选）",
+  "match_palette": {
+    "description": "控制面板、赛事与互动卡配色",
     "type": "string",
-    "hint": "可选：填写 PandaScore 免费 API Key；留空时 auto 模式会自动使用免 Key 的 Liquipedia。",
-    "default": ""
+    "default": "cobalt",
+    "options": [
+      "ice",
+      "ember",
+      "jade",
+      "iris",
+      "cobalt",
+      "clay",
+      "carbon",
+      "nord",
+      "mocha",
+      "oxblood",
+      "ultra",
+      "mono",
+      "solar",
+      "latte",
+      "sage",
+      "irisfog",
+      "blush",
+      "sky"
+    ],
+    "hint": "ice 深海冰蓝、ember 石墨橙、jade 松绿、iris 暮紫、cobalt 白底钴蓝、clay 米白砖红、carbon 炭黑朱红、nord 北境霜青、mocha 摩卡蔷薇、oxblood 酒红香槟、ultra 群青薄荷、mono 银盐黑白、solar 羊皮纸青、latte 拿铁莓红、sage 鼠尾草绿、irisfog 雾紫靛蓝、blush 桃粉赤陶、sky 天蓝墨黑。赛程、指南和梗卡独立配色。"
+  },
+  "danmaku_heat_enabled": {
+    "description": "斗鱼开播时统计弹幕热度",
+    "type": "bool",
+    "default": true,
+    "hint": "仅斗鱼真实开播时在内存统计，复用现有连接，独立于看点、推梗与监控。不会因此触发群消息。"
   }
 }
