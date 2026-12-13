@@ -7,7 +7,7 @@
 **在 QQ 群里跟玩机器看 CS2：开播提醒、赛况与战报图卡、弹幕热度与烂梗库。**
 
 [![AstrBot](https://img.shields.io/badge/AstrBot-QQ-1747c4?style=flat-square)](https://github.com/AstrBotDevs/AstrBot)
-[![Version](https://img.shields.io/badge/版本-v1.1.0-1747c4?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/版本-v1.1.1-1747c4?style=flat-square)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/License-MIT-44546a?style=flat-square)](LICENSE)
 
 [快速上手](#快速上手) · [推送模式](#推送模式) · [常用指令](#常用指令) · [面板与推送](WEBUI.md) · [赛事数据与升级](EXTERNAL_SCORE.md) · [更新日志](CHANGELOG.md)

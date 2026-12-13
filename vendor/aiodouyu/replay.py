@@ -24,17 +24,16 @@ from __future__ import annotations
 
 import asyncio
 import json
-import logging
 import time
 from collections.abc import AsyncIterator
 from os import PathLike
 from typing import IO, Any
 
+from astrbot.api import logger
+
 from .client import EVENT_CONNECTED, EVENT_DISCONNECTED
 
 __all__ = ["RECORD_FORMAT", "RECORD_VERSION", "replay", "write_header", "write_message"]
-
-logger = logging.getLogger("aiodouyu")
 
 RECORD_FORMAT = "aiodouyu-record"
 RECORD_VERSION = 1

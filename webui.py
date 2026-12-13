@@ -15,7 +15,7 @@ except ImportError:
     try:
         from event_names import cn_event_label
     except Exception: cn_event_label = lambda name, **_k: str(name or '')
-PLUGIN_NAME = 'astrbot_plugin_sb6657'; PLUGIN_VERSION = '1.1.0'
+PLUGIN_NAME = 'astrbot_plugin_sb6657'; PLUGIN_VERSION = '1.1.1'
 if __package__:
     from . import delivery
     from .panel_settings import EDITABLE_CONFIG, PANEL, checked_value, normalized_platforms

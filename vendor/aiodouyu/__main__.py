@@ -12,7 +12,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
-import logging
 import sys
 
 from .client import DanmakuClient
@@ -105,12 +104,10 @@ def main() -> None:
     args = parser.parse_args()
 
     # Windows 控制台默认 GBK 编码，弹幕中文会显示为乱码；强制 UTF-8 输出
-    # (stderr 也要处理：logging 与错误消息都走 stderr)
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
 
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     try:
         asyncio.run(_show_info(args.room_id) if args.info else _run(args))
     except KeyboardInterrupt:

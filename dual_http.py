@@ -35,7 +35,7 @@ def pull(root, source, mid, timeout=10):
         req = urllib.request.Request(
             url,
             headers={
-                "User-Agent": "sb6657/1.1.0 (https://github.com/IOmoyu/astrbot_plugin_sb6657)"
+                "User-Agent": "sb6657/1.1.1 (https://github.com/IOmoyu/astrbot_plugin_sb6657)"
             },
         )
         with urllib.request.urlopen(req, timeout=timeout) as res:

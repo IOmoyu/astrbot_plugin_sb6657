@@ -31,15 +31,14 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import logging
 from collections.abc import AsyncIterator, Callable
+
+from astrbot.api import logger
 
 from .client import DanmakuClient
 from .exceptions import ConnectionClosed
 
 __all__ = ["DanmakuHub"]
-
-logger = logging.getLogger("aiodouyu")
 
 _SENTINEL: tuple[int, dict[str, str]] | None = None
 

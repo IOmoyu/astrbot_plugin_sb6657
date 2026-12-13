@@ -162,7 +162,7 @@ def sanitize_text(message_segments: Optional[List[Any]]=None, raw_message: Optio
                 if txt: parts.append(txt)
     if not parts and isinstance(raw_message, str): parts.append(CQ_ANY_RE.sub('', raw_message))
     return WS_RE.sub(' ', ''.join(parts)).strip()
-@register('astrbot_plugin_sb6657', 'IOmoyu', '玩机器 6657 CS2 观赛与烂梗助手：S 级大赛赛况/BP/赛程图卡、斗鱼抖音开播提醒、弹幕高光与 sb6657 烂梗库', '1.1.0', 'https://github.com/IOmoyu/astrbot_plugin_sb6657')
+@register('astrbot_plugin_sb6657', 'IOmoyu', '玩机器 6657 CS2 观赛与烂梗助手：S 级大赛赛况/BP/赛程图卡、斗鱼抖音开播提醒、弹幕高光与 sb6657 烂梗库', '1.1.1', 'https://github.com/IOmoyu/astrbot_plugin_sb6657')
 class SB6657BarragePlugin(Star):
     _instance = None
     DEFAULT_TAGS_MAP_JSON = '{"喷玩机器":"00","喷选手":"01","加一":"02","QUQU":"03","木柜子":"05","群魔乱舞":"06","NiKo":"07","ropz":"08","直播间互喷":"09","Donk":"10","伟伟":"11","Zywoo":"12","m0NESY":"13","丰川祥子":"14","device":"15","Twistzz":"16","DOTA":"17","千早爱音":"18","三角初华":"19","Falcons":"20","S1mple":"21","赛事梗":"22","京介":"23","HLTV":"24","Team Spirit":"25","chopper":"26"}'
@@ -200,7 +200,7 @@ class SB6657BarragePlugin(Star):
         self._highlight_last_note = ''; self._highlight_client_up = False; self._danmaku_last_note = ''; self._danmaku_client_up = False
         self._score = ScoreService(data_dir=self._data_dir); self._score_task: Optional[asyncio.Task] = None; self._score_stop = asyncio.Event()
         self._score_lock = asyncio.Lock(); self._score_last_brief = ''; self._configure_score_provider()
-        self._logos = LogoCache(self._data_dir / 'logos', user_agent='sb6657/1.1.0')
+        self._logos = LogoCache(self._data_dir / 'logos', user_agent='sb6657/1.1.1')
         self._score.on_rows = lambda rows: self._logos.index_matches(rows)
         self._map_tracker = MapEndTracker(self._data_dir / 'map_end_state.json'); self._map_push_lock = asyncio.Lock()
         team_aliases.USER_PATH = self._data_dir / 'team_aliases_user.json'; self._push = PushQueue(self._push_send)

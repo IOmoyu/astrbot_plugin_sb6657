@@ -5,13 +5,14 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import inspect
-import logging
 import random
 import struct
 import time
 import weakref
 from collections.abc import AsyncIterator, Callable
 from typing import Any, TypeVar, overload
+
+from astrbot.api import logger
 
 from . import packet, stt
 from .exceptions import ConnectionClosed, ProtocolError
@@ -23,8 +24,6 @@ from .transport import (
 )
 
 __all__ = ["EVENT_CONNECTED", "EVENT_DISCONNECTED", "DanmakuClient"]
-
-logger = logging.getLogger("aiodouyu")
 
 # 连接生命周期伪事件的 type 值（带命名空间前缀，不会与斗鱼消息类型冲突）。
 # 需在构造时传入 emit_connection_events=True 才会产生。

@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import logging
 import time
 from collections.abc import Callable
 from typing import Any
+
+from astrbot.api import logger
 
 from .client import EVENT_CONNECTED, EVENT_DISCONNECTED, DanmakuClient
 from .exceptions import RoomNotFound
@@ -15,8 +16,6 @@ from .models import RoomStatus
 from .web import fetch_room
 
 __all__ = ["LiveStatusMonitor"]
-
-logger = logging.getLogger(__name__)
 
 # betard 能区分真实直播与视频轮播，open 源不能。
 RESYNC_SOURCE = "betard"

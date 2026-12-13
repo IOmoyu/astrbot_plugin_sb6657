@@ -18,8 +18,6 @@
 
 from __future__ import annotations
 
-import logging
-
 from . import models, packet, stt, transport, web
 from .client import EVENT_CONNECTED, EVENT_DISCONNECTED, DanmakuClient
 from .exceptions import (
@@ -62,5 +60,3 @@ __all__ = [
     "transport",
     "web",
 ]
-
-logging.getLogger("aiodouyu").addHandler(logging.NullHandler())
